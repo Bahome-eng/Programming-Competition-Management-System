@@ -1,3 +1,8 @@
-from django.shortcuts import render
+from .utils import log_action, now_utc
 
-# Create your views here.
+# Log an action
+log_action("Server checked", user="alice")
+
+# Get current UTC time
+current_time = now_utc()
+print(current_time)
