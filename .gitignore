@@ -1,0 +1,25 @@
+# Python
+*.pyc
+__pycache__/
+
+# Virtual environment
+venv/
+.env  # file where you store DB passwords, secret keys, etc.
+
+# Logs
+*.log
+backend.log
+
+# IDEs
+.vscode/
+.idea/
+
+# Database
+db.sqlite3  # only if you also have SQLite files
+*.sql        # if you ever export a local dump, ignore it
+
+# Django
+*.pot
+*.py[cod]
+__pycache__/
+local_settings.py

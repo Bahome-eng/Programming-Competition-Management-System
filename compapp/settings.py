@@ -76,9 +76,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'competition_db',       
-        'USER': 'compuser',             
-        'PASSWORD': 'EngineeringProject', # your password here
-        'HOST': 'localhost',            
+        'USER': 'root',             
+        'PASSWORD': 'jEy39Qxm', # your password here
+        'HOST': '127.0.0.1',            
         'PORT': '3306',                 
     }
 }
