@@ -80,7 +80,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'competition_db',       
         'USER': 'root',             
-        'PASSWORD': '1234', # your password here
+        'PASSWORD': 'jEy39Qxm', # your password here
         'HOST': '127.0.0.1',            
         'PORT': '3306',                 
     }
