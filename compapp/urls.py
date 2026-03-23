@@ -15,8 +15,13 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-]
+
+     # Versioned + namespaced API routes
+    path('api/v1/', include(('competition.urls', 'competition'), namespace='competition')), # if it breaks api/v2 is added  without breaking established connections 
+
+    # DRF browsable API login/logout (useful during development)
+    path('api-auth/', include('rest_framework.urls')), ]
