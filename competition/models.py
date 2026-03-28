@@ -2,7 +2,6 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
-# Programming problems
 class Problem(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
@@ -14,22 +13,29 @@ class Problem(models.Model):
         return self.title
 
 
-# Competitions
 class Competition(models.Model):
     name = models.CharField(max_length=200)
-    start_time = models.DateTimeField()
-    end_time = models.DateTimeField()
+    problems = models.ManyToManyField(Problem, blank=True)
 
     def __str__(self):
         return self.name
 
-
-# Code submissions
 class Submission(models.Model):
+    LANGUAGE_CHOICES = [
+        ('python', 'Python'),
+        ('java', 'Java'),
+        ('cpp', 'C++'),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     problem = models.ForeignKey(Problem, on_delete=models.CASCADE)
-    code = models.TextField()
-    language = models.CharField(max_length=50)
+
+    # 🔥 file upload
+    file = models.FileField(upload_to='submissions/')
+
+    # 🔥 dropdown
+    language = models.CharField(max_length=10, choices=LANGUAGE_CHOICES)
+
     submitted_at = models.DateTimeField(auto_now_add=True)
     score = models.IntegerField(default=0)
 
