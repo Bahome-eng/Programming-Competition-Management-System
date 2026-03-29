@@ -1,18 +1,16 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import ProblemViewSet
-from django.utils import timezone
+from .views import ProblemViewSet, CompetitionViewSet, SubmissionViewSet
 
-app_name = 'competition'  # Enables namespacing: reverse('competition:problem-list')
+app_name = 'competition'
 
-# Create a router and register our viewsets with it.
+# Create router
 router = DefaultRouter()
 router.register(r'problems', ProblemViewSet, basename='problem')
+router.register(r'competitions', CompetitionViewSet, basename='competition')
+router.register(r'submissions', SubmissionViewSet, basename='submission')
 
-# The API URLs are now determined automatically by the router.
+# API URLs
 urlpatterns = [
     path('', include(router.urls)),
 ]
-
-def now_utc():
-    return timezone.now()

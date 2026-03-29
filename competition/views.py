@@ -44,3 +44,18 @@ class ProblemViewSet(viewsets.ModelViewSet):
     def perform_destroy(self, instance):
         logger.info(f"Problem deleted: {instance.title}")
         instance.delete()
+from .models import Competition, Submission
+from .serializers import CompetitionSerializer, SubmissionSerializer
+
+
+# ---------- Competition ViewSet ----------
+class CompetitionViewSet(viewsets.ModelViewSet):
+    queryset = Competition.objects.all()
+    serializer_class = CompetitionSerializer
+    permission_classes = [IsAdminOrReadOnly]
+
+
+# ---------- Submission ViewSet ----------
+class SubmissionViewSet(viewsets.ModelViewSet):
+    queryset = Submission.objects.all()
+    serializer_class = SubmissionSerializer
