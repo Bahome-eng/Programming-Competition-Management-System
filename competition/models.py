@@ -2,24 +2,39 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
+# ---------- Problem ----------
 class Problem(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
     difficulty = models.CharField(max_length=20)
+
     input_format = models.TextField()
     output_format = models.TextField()
+
+    # ✅ NEW (required by professor)
+    test_data = models.TextField(blank=True)
+
+    # ✅ NEW (solution file)
+    solution_file = models.FileField(upload_to='solutions/', blank=True, null=True)
 
     def __str__(self):
         return self.title
 
 
+# ---------- Competition ----------
 class Competition(models.Model):
     name = models.CharField(max_length=200)
+
+    # ✅ NEW (organized by year)
+    year = models.IntegerField(default=2026)
+
     problems = models.ManyToManyField(Problem, blank=True)
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.year})"
 
+
+# ---------- Submission ----------
 class Submission(models.Model):
     LANGUAGE_CHOICES = [
         ('python', 'Python'),
@@ -30,10 +45,7 @@ class Submission(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     problem = models.ForeignKey(Problem, on_delete=models.CASCADE)
 
-    # 🔥 file upload
     file = models.FileField(upload_to='submissions/')
-
-    # 🔥 dropdown
     language = models.CharField(max_length=10, choices=LANGUAGE_CHOICES)
 
     submitted_at = models.DateTimeField(auto_now_add=True)
