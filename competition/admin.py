@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.http import HttpResponse
-from .models import Problem, Competition, Submission
+from .models import Problem, Competition, Submission, TestCase
 from .pdf_utils import generate_competition_pdf
 
 
@@ -36,3 +36,9 @@ class SubmissionAdmin(admin.ModelAdmin):
     list_display = ('user', 'problem', 'language', 'score')
     search_fields = ('user__username', 'problem__title')
     list_filter = ('language', 'score')
+
+#test case admin 
+@admin.register(TestCase)
+class TestCaseAdmin(admin.ModelAdmin):
+    list_display = ('problem', 'is_sample')
+    list_filter = ('problem', 'is_sample')

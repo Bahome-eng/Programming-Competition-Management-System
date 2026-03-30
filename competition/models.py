@@ -53,3 +53,14 @@ class Submission(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.problem}"
+
+# TEST CASES
+
+class TestCase(models.Model):
+    problem = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name='test_cases')
+    input = models.TextField()
+    expected = models.TextField()
+    is_sample = models.BooleanField(default=False, help_text="Show this test case to students on the problem page")
+
+    def __str__(self):
+        return f"TestCase for {self.problem.title} ({'sample' if self.is_sample else 'hidden'})"
