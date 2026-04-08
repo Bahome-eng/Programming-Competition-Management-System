@@ -1,4 +1,4 @@
-# API 03.22 
+# API 03.22, 04.08
 from django.test import TestCase
 from competition.serializers import ProblemSerializer
 
@@ -10,7 +10,7 @@ class ProblemSerializerTest(TestCase):
         return {
             'title': 'The Problem Title',
             'description': 'The Description of the Problem and further details',
-            'difficulty': 'Easy',
+            'difficulty': 'Practice',
             'input_format': 'Two integers and a target',
             'output_format': 'Indices of the two numbers'
         }
@@ -27,7 +27,7 @@ class ProblemSerializerTest(TestCase):
         self.assertTrue(serializer.is_valid(), serializer.errors)
         problem = serializer.save()
         self.assertEqual(problem.title, 'The Problem Title')
-        self.assertEqual(problem.difficulty, 'Easy')
+        self.assertEqual(problem.difficulty, 'Practice')
 
     def test_update_problem(self):
         """Serializer should update an existing Problem instance."""
@@ -38,16 +38,16 @@ class ProblemSerializerTest(TestCase):
 
         # Now update
         updated_data = self.get_valid_data()
-        updated_data['difficulty'] = 'Hard'
+        updated_data['difficulty'] = 'Expert'
         update_serializer = ProblemSerializer(problem, data=updated_data)
         self.assertTrue(update_serializer.is_valid(), update_serializer.errors)
         updated_problem = update_serializer.save()
-        self.assertEqual(updated_problem.difficulty, 'Hard')
+        self.assertEqual(updated_problem.difficulty, 'Expert')
 
     def test_invalid_difficulty_rejected(self):
         """Difficulty values outside allowed choices should fail."""
         data = self.get_valid_data()
-        data['difficulty'] = 'Expert'
+        data['difficulty'] = 'Hard' #old choice, now invalid
         serializer = ProblemSerializer(data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('difficulty', serializer.errors)
@@ -78,8 +78,8 @@ class ProblemSerializerTest(TestCase):
         self.assertNotEqual(problem.id, 999)
 
     def test_all_difficulty_choices_accepted(self):
-        """Easy, Medium, and Hard should all be valid."""
-        for level in ['Easy', 'Medium', 'Hard']:
+        """Practice, Novice, Expert should all be valid."""
+        for level in ['Practice', 'Novice', 'Expert']:
             data = self.get_valid_data()
             data['difficulty'] = level
             serializer = ProblemSerializer(data=data)

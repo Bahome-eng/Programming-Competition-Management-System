@@ -21,7 +21,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
      # Versioned + namespaced API routes
-    path('api/v1/', include(('competition.urls', 'competition'), namespace='competition')), # if it breaks api/v2 is added  without breaking established connections 
+path('api/', include(('competition.urls', 'competition'), namespace='competition')), 
 
     # DRF browsable API login/logout (useful during development)
     path('api-auth/', include('rest_framework.urls')), ]
