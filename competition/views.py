@@ -7,7 +7,7 @@ import shutil
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.views.decorators.http import require_http_methods
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from rest_framework import viewsets, filters, permissions, status
@@ -27,7 +27,8 @@ print(current_time)
 
 
 # ── Auth Login ───────────────────────────────────────────────────
-@csrf_exempt
+@ensure_csrf_cookie  # Sets the csrftoken cookie so the frontend can read it
+@csrf_exempt         # Login itself is exempt — user has no token yet
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 def auth_login(request):

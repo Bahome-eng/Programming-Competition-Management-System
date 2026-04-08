@@ -109,8 +109,9 @@ function isAdmin() {
 
 // ── Auto-init on pages that use auth ──────────────────────────
 (function () {
-  // Skip auth check on the login page itself
-  if (window.location.pathname.endsWith('login.html')) return;
+  // Skip auth check on the login page itself (handles login.html, /login/, and /)
+  const p = window.location.pathname;
+  if (p.endsWith('login.html') || p === '/login/' || p === '/login' || p === '/') return;
 
   const session = requireAuth();
   if (session) renderAuthUI(session);

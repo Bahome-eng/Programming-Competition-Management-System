@@ -44,7 +44,7 @@ function renderUsersTable() {
           ${roleLabel[u.role] || u.role}
         </span>
       </td>
-      <td class="text-muted small">${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
+      <td class="text-muted small">${u.date_joined ? new Date(u.date_joined).toLocaleDateString() : '—'}</td>
       <td>
         <div class="d-flex gap-1">
           <button class="btn btn-sm btn-outline-warning" onclick="openUserModal(${u.id})">

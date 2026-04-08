@@ -9,7 +9,15 @@
  * or throws an Error with a readable message on failure.
  */
 
-const API_BASE = 'https://irenic-vanetta-evaporatively.ngrok-free.dev/api';
+const API_BASE = 'http://127.0.0.1:8000/api';
+
+/** Reads a cookie by name (used for Django's csrftoken). */
+function getCookie(name) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+  return null;
+}
 
 /** Internal fetch wrapper. Adds auth token and JSON headers. */
 async function apiFetch(method, path, body = null, isFormData = false) {
@@ -22,8 +30,12 @@ async function apiFetch(method, path, body = null, isFormData = false) {
   if (!isFormData) {
     headers['Content-Type'] = 'application/json';
   }
+  // Include CSRF token for any state-changing request
+  if (method !== 'GET') {
+    headers['X-CSRFToken'] = getCookie('csrftoken') || '';
+  }
 
-  const opts = { method, headers };
+  const opts = { method, headers, credentials: 'include' };
   if (body) {
     opts.body = isFormData ? body : JSON.stringify(body);
   }
@@ -37,7 +49,8 @@ async function apiFetch(method, path, body = null, isFormData = false) {
   try { data = JSON.parse(text); } catch { data = text; }
 
   if (!res.ok) {
-    throw new Error(data?.message || data || `HTTP ${res.status}`);
+    throw new Error(data?.detail || data?.message || data?.error ||
+      (typeof data === 'string' ? data : null) || `HTTP ${res.status}`);
   }
   return data;
 }
@@ -52,92 +65,92 @@ const Auth = {
 
 // ── PROBLEMS ──────────────────────────────────────────────────
 const Problems = {
-  /** GET /problems  →  array of problem objects */
+  /** GET /problems/  →  array of problem objects */
   async list() {
-    return apiFetch('GET', '/problems');
+    return apiFetch('GET', '/problems/');
   },
 
-  /** GET /problems/:id  →  single problem object */
+  /** GET /problems/:id/  →  single problem object */
   async get(id) {
-    return apiFetch('GET', `/problems/${id}`);
+    return apiFetch('GET', `/problems/${id}/`);
   },
 
   /**
-   * POST /problems  (multipart)
+   * POST /problems/  (multipart)
    * FormData fields: title, category, description, input, output,
    *                  test_data, solution_language, solution_file (optional)
    */
   async create(formData) {
-    return apiFetch('POST', '/problems', formData, true);
+    return apiFetch('POST', '/problems/', formData, true);
   },
 
   /**
-   * PUT /problems/:id  (multipart)
+   * PUT /problems/:id/  (multipart)
    */
   async update(id, formData) {
-    return apiFetch('PUT', `/problems/${id}`, formData, true);
+    return apiFetch('PUT', `/problems/${id}/`, formData, true);
   },
 
-  /** DELETE /problems/:id */
+  /** DELETE /problems/:id/ */
   async remove(id) {
-    return apiFetch('DELETE', `/problems/${id}`);
+    return apiFetch('DELETE', `/problems/${id}/`);
   },
 };
 
 // ── COMPETITIONS ──────────────────────────────────────────────
 const Competitions = {
-  /** GET /competitions  →  array */
+  /** GET /competitions/  →  array */
   async list() {
-    return apiFetch('GET', '/competitions');
+    return apiFetch('GET', '/competitions/');
   },
 
-  /** GET /competitions/:id  →  { id, year, status, problems: [...] } */
+  /** GET /competitions/:id/  →  { id, year, status, problems: [...] } */
   async get(id) {
-    return apiFetch('GET', `/competitions/${id}`);
+    return apiFetch('GET', `/competitions/${id}/`);
   },
 
   /**
-   * POST /competitions
+   * POST /competitions/
    * Body: { year, status, novice_problem_ids: [], advanced_problem_ids: [] }
    */
   async create(data) {
-    return apiFetch('POST', '/competitions', data);
+    return apiFetch('POST', '/competitions/', data);
   },
 
-  /** PUT /competitions/:id */
+  /** PUT /competitions/:id/ */
   async update(id, data) {
-    return apiFetch('PUT', `/competitions/${id}`, data);
+    return apiFetch('PUT', `/competitions/${id}/`, data);
   },
 
-  /** DELETE /competitions/:id */
+  /** DELETE /competitions/:id/ */
   async remove(id) {
-    return apiFetch('DELETE', `/competitions/${id}`);
+    return apiFetch('DELETE', `/competitions/${id}/`);
   },
 };
 
 // ── USERS (admin only) ────────────────────────────────────────
 const Users = {
-  /** GET /users  →  array */
+  /** GET /users/  →  array */
   async list() {
-    return apiFetch('GET', '/users');
+    return apiFetch('GET', '/users/');
   },
 
   /**
-   * POST /users
+   * POST /users/
    * Body: { username, school, role, password }
    */
   async create(data) {
-    return apiFetch('POST', '/users', data);
+    return apiFetch('POST', '/users/', data);
   },
 
-  /** PUT /users/:id */
+  /** PUT /users/:id/ */
   async update(id, data) {
-    return apiFetch('PUT', `/users/${id}`, data);
+    return apiFetch('PUT', `/users/${id}/`, data);
   },
 
-  /** DELETE /users/:id */
+  /** DELETE /users/:id/ */
   async remove(id) {
-    return apiFetch('DELETE', `/users/${id}`);
+    return apiFetch('DELETE', `/users/${id}/`);
   },
 };
 

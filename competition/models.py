@@ -4,14 +4,15 @@ from django.contrib.auth.models import User
 
 # ---------- Problem ----------
 class Problem(models.Model):
-    title         = models.CharField(max_length=200)
-    description   = models.TextField()
-    difficulty    = models.CharField(max_length=20)
-    category      = models.CharField(max_length=20, blank=True)  #new line
-    input_format  = models.TextField()
-    output_format = models.TextField()
-    test_data     = models.TextField(blank=True)
-    solution_file = models.FileField(upload_to='solutions/', blank=True, null=True)
+    title             = models.CharField(max_length=200)
+    description       = models.TextField()
+    difficulty        = models.CharField(max_length=20, blank=True)
+    category          = models.CharField(max_length=20, blank=True)
+    input_format      = models.TextField()
+    output_format     = models.TextField()
+    test_data         = models.TextField(blank=True)
+    solution_language = models.CharField(max_length=20, blank=True)
+    solution_file     = models.FileField(upload_to='solutions/', blank=True, null=True)
     added_by      = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='problems')  #new line
 
     def __str__(self):
@@ -22,7 +23,7 @@ class Problem(models.Model):
 class Competition(models.Model):
     STATUS_CHOICES = [('Draft', 'Draft'), ('Published', 'Published')]
 
-    name     = models.CharField(max_length=200)
+    name     = models.CharField(max_length=200, blank=True)
     year     = models.IntegerField(default=2026)
     status   = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Draft')  # ✅ NEW
     problems = models.ManyToManyField(Problem, blank=True)
