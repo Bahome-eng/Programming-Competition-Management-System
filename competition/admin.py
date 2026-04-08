@@ -1,27 +1,44 @@
 from django.contrib import admin
-from .models import Problem, Competition, Submission
+from django.http import HttpResponse
+from .models import Problem, Competition, Submission, TestCase
+from .pdf_utils import generate_competition_pdf
 
-## API 03.22 MADE SOME CHANGES TO RUN THIS BASED ON THE API IMPLEMENTATION COMMENTED OUT PARTS ARE ORIGINAL 
+
 # ---------- Problem Admin ----------
 @admin.register(Problem)
 class ProblemAdmin(admin.ModelAdmin):
-    list_display = ('title', 'difficulty',) #'created_by')
+    list_display = ('title', 'difficulty')
     search_fields = ('title',)
     list_filter = ('difficulty',)
-    ordering = ('title',)
 
 
 # ---------- Competition Admin ----------
 @admin.register(Competition)
 class CompetitionAdmin(admin.ModelAdmin):
-    list_display = ('name',) # 'level')
+    list_display = ('name',)
     search_fields = ('name',)
- #   list_filter = ('level',)
+    actions = ['export_pdf']
+
+    def export_pdf(self, request, queryset):
+        for competition in queryset:
+            pdf = generate_competition_pdf(competition)
+
+            response = HttpResponse(pdf, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{competition.name}.pdf"'
+            return response
+
+    export_pdf.short_description = "Download PDF"
 
 
 # ---------- Submission Admin ----------
 @admin.register(Submission)
 class SubmissionAdmin(admin.ModelAdmin):
-    list_display = ('user', 'problem', 'score')
+    list_display = ('user', 'problem', 'language', 'score')
     search_fields = ('user__username', 'problem__title')
-    list_filter = ('score',)
+    list_filter = ('language', 'score')
+
+#test case admin 
+@admin.register(TestCase)
+class TestCaseAdmin(admin.ModelAdmin):
+    list_display = ('problem', 'is_sample')
+    list_filter = ('problem', 'is_sample')

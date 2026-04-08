@@ -2,36 +2,61 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
-# Programming problems
+# ---------- Problem ----------
 class Problem(models.Model):
-    title = models.CharField(max_length=200)
-    description = models.TextField()
-    difficulty = models.CharField(max_length=20)
-    input_format = models.TextField()
-    output_format = models.TextField()
+    title             = models.CharField(max_length=200)
+    description       = models.TextField()
+    difficulty        = models.CharField(max_length=20, blank=True)
+    category          = models.CharField(max_length=20, blank=True)
+    input_format      = models.TextField()
+    output_format     = models.TextField()
+    test_data         = models.TextField(blank=True)
+    solution_language = models.CharField(max_length=20, blank=True)
+    solution_file     = models.FileField(upload_to='solutions/', blank=True, null=True)
+    added_by      = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='problems')  #new line
 
     def __str__(self):
         return self.title
 
 
-# Competitions
+# ---------- Competition ----------
 class Competition(models.Model):
-    name = models.CharField(max_length=200)
-    start_time = models.DateTimeField()
-    end_time = models.DateTimeField()
+    STATUS_CHOICES = [('Draft', 'Draft'), ('Published', 'Published')]
+
+    name     = models.CharField(max_length=200, blank=True)
+    year     = models.IntegerField(default=2026)
+    status   = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Draft')  # ✅ NEW
+    problems = models.ManyToManyField(Problem, blank=True)
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.year})"
 
 
-# Code submissions
+# ---------- Submission ----------
 class Submission(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    problem = models.ForeignKey(Problem, on_delete=models.CASCADE)
-    code = models.TextField()
-    language = models.CharField(max_length=50)
+    LANGUAGE_CHOICES = [
+        ('python', 'Python'),
+        ('java',   'Java'),
+        ('cpp',    'C++'),
+    ]
+
+    user         = models.ForeignKey(User, on_delete=models.CASCADE)
+    problem      = models.ForeignKey(Problem, on_delete=models.CASCADE)
+    file         = models.FileField(upload_to='submissions/')
+    language     = models.CharField(max_length=10, choices=LANGUAGE_CHOICES)
     submitted_at = models.DateTimeField(auto_now_add=True)
-    score = models.IntegerField(default=0)
+    score        = models.IntegerField(default=0)
 
     def __str__(self):
         return f"{self.user} - {self.problem}"
+
+
+# ---------- TestCase ----------
+class TestCase(models.Model):
+    problem   = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name='test_cases')
+    input     = models.TextField()
+    expected  = models.TextField()
+    is_sample = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"TestCase for {self.problem.title} ({'sample' if self.is_sample else 'hidden'})"
