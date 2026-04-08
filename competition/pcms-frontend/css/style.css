@@ -1,0 +1,186 @@
+/* ── GLOBAL ─────────────────────────────────────────────────── */
+:root {
+  --sidebar-width: 240px;
+  --sidebar-bg: #1e2a3a;
+  --primary: #0d6efd;
+}
+
+body {
+  background-color: #f4f6fb;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ── LAYOUT ─────────────────────────────────────────────────── */
+#wrapper {
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ────────────────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  background-color: var(--sidebar-bg);
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+#sidebar .nav-link {
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+#sidebar .nav-link:hover,
+#sidebar .nav-link.active {
+  background-color: rgba(255,255,255,0.12);
+  color: #fff !important;
+}
+
+#sidebar .nav-link.active {
+  background-color: var(--primary) !important;
+}
+
+/* ── MAIN CONTENT ───────────────────────────────────────────── */
+#page-content {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* ── STAT CARDS ─────────────────────────────────────────────── */
+.stat-card {
+  border-radius: 12px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.1) !important;
+}
+
+.stat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── COMPETITION CARDS ──────────────────────────────────────── */
+.comp-card {
+  border-radius: 12px;
+  border: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+}
+
+.comp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
+}
+
+.comp-year-badge {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* ── TABLES ─────────────────────────────────────────────────── */
+.table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6c757d;
+  white-space: nowrap;
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+/* ── CATEGORY BADGES ────────────────────────────────────────── */
+.badge-practice  { background-color: #6c757d; }
+.badge-novice    { background-color: #0dcaf0; color: #000; }
+.badge-advanced  { background-color: #dc3545; }
+
+/* ── ROLE BADGES ────────────────────────────────────────────── */
+.badge-admin     { background-color: #6f42c1; }
+.badge-manager   { background-color: #fd7e14; }
+.badge-contrib   { background-color: #20c997; color: #000; }
+
+/* ── LOGIN PAGE ─────────────────────────────────────────────── */
+.login-bg {
+  background: linear-gradient(135deg, #1e2a3a 0%, #0d6efd 100%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 16px;
+}
+
+/* ── PROBLEM ASSIGN BOX ─────────────────────────────────────── */
+.problem-assign-box .form-check {
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.1s;
+}
+
+.problem-assign-box .form-check:hover {
+  background: rgba(13, 110, 253, 0.07);
+}
+
+/* ── PROBLEM VIEW ───────────────────────────────────────────── */
+.prob-section-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6c757d;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.prob-code-block {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── PRINT STYLES ───────────────────────────────────────────── */
+@media print {
+  #sidebar, header, .modal-footer { display: none !important; }
+  #page-content { margin: 0 !important; }
+  .prob-section { page-break-after: always; }
+}
+
+/* ── RESPONSIVE ─────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  #sidebar {
+    width: 64px;
+    min-width: 64px;
+  }
+  #sidebar span,
+  #sidebar .nav-link span,
+  #sidebar hr,
+  #sidebar .text-white-50,
+  #sidebar #sidebar-username,
+  #sidebar #sidebar-role { display: none !important; }
+  #sidebar .nav-link { justify-content: center; padding: 0.6rem; }
+  #sidebar a.d-flex span { display: none; }
+}
