@@ -88,7 +88,7 @@ WSGI_APPLICATION = 'compapp.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'competition_db',
+        'NAME': 'compdb',
         'USER': 'compuser',
         'PASSWORD': 'jEy39Qxm',
         'HOST': 'localhost',
