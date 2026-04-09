@@ -26,8 +26,8 @@ def generate_competition_pdf(competition):
     # ===== SORT PROBLEMS =====
     problems = competition.problems.all()
 
-    novice = [p for p in problems if p.difficulty.lower() in ["easy", "novice"]]
-    advanced = [p for p in problems if p.difficulty.lower() not in ["easy", "novice"]]
+    novice = [p for p in problems if p.difficulty.lower() in ["practice", "novice"]]
+    advanced = [p for p in problems if p.difficulty.lower() not in ["practice", "novice"]]
 
     problem_counter = 1
 

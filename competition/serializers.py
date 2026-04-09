@@ -3,7 +3,7 @@ from rest_framework import serializers
 from django.contrib.auth.models import User
 from .models import Problem, Competition, Submission
 
-DIFFICULTY_CHOICES = ['Easy', 'Medium', 'Novice', 'Practice', 'Advanced']
+DIFFICULTY_CHOICES = ['Practice', 'Novice', 'Expert']
 
 
 # ---------- Problem Serializer ----------
