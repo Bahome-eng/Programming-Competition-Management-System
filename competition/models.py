@@ -65,4 +65,4 @@ class TestCase(models.Model):
     is_sample = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"TestCase for {self.problem.title} ({{"sample" if self.is_sample else "hidden"}})"
+        return f"TestCase for {self.problem.title} ({'sample' if self.is_sample else 'hidden'})"
