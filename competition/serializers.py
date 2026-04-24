@@ -1,9 +1,9 @@
 import os
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import Problem, Competition, Submission
+from .models import Problem, Competition
 
-DIFFICULTY_CHOICES = ['Practice', 'Novice', 'Expert']
+DIFFICULTY_CHOICES = ['practice', 'novice', 'expert']
 
 
 # ---------- Problem Serializer ----------
@@ -15,7 +15,7 @@ class ProblemSerializer(serializers.ModelSerializer):
     input  = serializers.CharField(source='input_format', allow_blank=True, default='')
     output = serializers.CharField(source='output_format', allow_blank=True, default='')
 
-    # Division derived from category (used by competitions.js)
+    # Division derived from category. Practice now remains Practice (own division).
     division = serializers.SerializerMethodField()
 
     # Solution file helpers for the frontend
@@ -36,10 +36,9 @@ class ProblemSerializer(serializers.ModelSerializer):
         return obj.added_by.username if obj.added_by else None
 
     def get_division(self, obj):
-        if obj.category == 'Advanced':
-            return 'Advanced'
-        if obj.category in ('Novice', 'Practice'):
-            return 'Novice'
+        # Each category is now its own division.
+        if obj.category in ('Novice', 'Advanced', 'Practice'):
+            return obj.category
         return obj.category or None
 
     def get_solution_file_url(self, obj):
@@ -77,65 +76,72 @@ class ProblemSerializer(serializers.ModelSerializer):
 class CompetitionSerializer(serializers.ModelSerializer):
     problems = ProblemSerializer(many=True, read_only=True)
 
-    # Write-only: frontend sends separate novice/advanced ID lists
+    # Write-only: frontend sends separate lists for each division
     novice_problem_ids   = serializers.ListField(
         child=serializers.IntegerField(), write_only=True, required=False, default=list
     )
     advanced_problem_ids = serializers.ListField(
         child=serializers.IntegerField(), write_only=True, required=False, default=list
     )
+    practice_problem_ids = serializers.ListField(
+        child=serializers.IntegerField(), write_only=True, required=False, default=list
+    )
 
     # Counts for dashboard / competition cards
     novice_count   = serializers.SerializerMethodField()
     advanced_count = serializers.SerializerMethodField()
+    practice_count = serializers.SerializerMethodField()
 
     class Meta:
         model  = Competition
         fields = [
             'id', 'name', 'year', 'status',
             'problems',
-            'novice_problem_ids', 'advanced_problem_ids',
-            'novice_count', 'advanced_count',
+            'novice_problem_ids', 'advanced_problem_ids', 'practice_problem_ids',
+            'novice_count', 'advanced_count', 'practice_count',
         ]
 
     def get_novice_count(self, obj):
-        return obj.problems.filter(category__in=['Novice', 'Practice']).count()
+        return obj.problems.filter(category='Novice').count()
 
     def get_advanced_count(self, obj):
         return obj.problems.filter(category='Advanced').count()
 
-    def _set_problems(self, instance, novice_ids, advanced_ids):
-        all_ids = list(set(novice_ids + advanced_ids))
+    def get_practice_count(self, obj):
+        return obj.problems.filter(category='Practice').count()
+
+    def _set_problems(self, instance, novice_ids, advanced_ids, practice_ids):
+        all_ids = list(set(novice_ids + advanced_ids + practice_ids))
         instance.problems.set(Problem.objects.filter(pk__in=all_ids))
 
     def create(self, validated_data):
         novice_ids   = validated_data.pop('novice_problem_ids', [])
         advanced_ids = validated_data.pop('advanced_problem_ids', [])
+        practice_ids = validated_data.pop('practice_problem_ids', [])
         # Auto-generate name if not provided
         if not validated_data.get('name'):
             validated_data['name'] = f"{validated_data.get('year', '')} Competition"
         comp = Competition.objects.create(**validated_data)
-        self._set_problems(comp, novice_ids, advanced_ids)
+        self._set_problems(comp, novice_ids, advanced_ids, practice_ids)
         return comp
 
     def update(self, instance, validated_data):
         novice_ids   = validated_data.pop('novice_problem_ids', None)
         advanced_ids = validated_data.pop('advanced_problem_ids', None)
+        practice_ids = validated_data.pop('practice_problem_ids', None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         if not instance.name:
             instance.name = f"{instance.year} Competition"
         instance.save()
-        if novice_ids is not None or advanced_ids is not None:
-            self._set_problems(instance, novice_ids or [], advanced_ids or [])
+        if novice_ids is not None or advanced_ids is not None or practice_ids is not None:
+            self._set_problems(
+                instance,
+                novice_ids or [],
+                advanced_ids or [],
+                practice_ids or [],
+            )
         return instance
-
-
-# ---------- Submission Serializer ----------
-class SubmissionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model  = Submission
-        fields = '__all__'
 
 
 # ---------- User Serializer ----------

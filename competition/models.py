@@ -6,8 +6,8 @@ from django.contrib.auth.models import User
 class Problem(models.Model):
     DIFFICULTY_CHOICES = [
         ("practice", "Practice"),
-        ("novice", "Novice"),
-        ("expert", "Expert"),
+        ("novice",   "Novice"),
+        ("expert",   "Expert"),
     ]
 
     title             = models.CharField(max_length=200)
@@ -19,7 +19,9 @@ class Problem(models.Model):
     test_data         = models.TextField(blank=True)
     solution_language = models.CharField(max_length=20, blank=True)
     solution_file     = models.FileField(upload_to="solutions/", blank=True, null=True)
-    added_by          = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="problems")
+    added_by          = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="problems"
+    )
 
     def __str__(self):
         return self.title
@@ -38,31 +40,22 @@ class Competition(models.Model):
         return f"{self.name} ({self.year})"
 
 
-# ---------- Submission ----------
-class Submission(models.Model):
-    LANGUAGE_CHOICES = [
-        ("python", "Python"),
-        ("java",   "Java"),
-        ("cpp",    "C++"),
-    ]
-
-    user         = models.ForeignKey(User, on_delete=models.CASCADE)
-    problem      = models.ForeignKey(Problem, on_delete=models.CASCADE)
-    file         = models.FileField(upload_to="submissions/")
-    language     = models.CharField(max_length=10, choices=LANGUAGE_CHOICES)
-    submitted_at = models.DateTimeField(auto_now_add=True)
-    score        = models.IntegerField(default=0)
-
-    def __str__(self):
-        return f"{self.user} - {self.problem}"
-
-
 # ---------- TestCase ----------
 class TestCase(models.Model):
+    """
+    Sample input/expected-output pair displayed to students alongside the
+    problem statement. These are purely for display — no auto-grading.
+    `is_sample` is kept for future-proofing (e.g. hidden judge cases) but
+    right now everything rendered is treated as a sample.
+    """
     problem   = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="test_cases")
-    input     = models.TextField()
-    expected  = models.TextField()
-    is_sample = models.BooleanField(default=False)
+    input     = models.TextField(blank=True)
+    expected  = models.TextField(blank=True)
+    is_sample = models.BooleanField(default=True)
+    order     = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
 
     def __str__(self):
-        return f"TestCase for {self.problem.title} ({'sample' if self.is_sample else 'hidden'})"
+        return f"TestCase #{self.order} for {self.problem.title}"

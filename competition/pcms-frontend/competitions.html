@@ -7,41 +7,47 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
   <link rel="stylesheet" href="css/style.css"/>
+  <script src="js/theme.js"></script>
 </head>
 <body>
-<div class="d-flex" id="wrapper">
 
-  <nav id="sidebar" class="d-flex flex-column p-3">
-    <a href="index.html" class="d-flex align-items-center mb-4 text-white text-decoration-none">
+<div class="d-flex" id="wrapper">
+  <nav id="sidebar" class="d-flex flex-column">
+    <a href="index.html" class="d-flex align-items-center mb-4 brand">
       <i class="bi bi-code-square fs-4 me-2"></i>
       <span class="fs-5 fw-semibold">PCMS</span>
     </a>
-    <hr class="text-white-50"/>
+    <hr/>
     <ul class="nav nav-pills flex-column mb-auto">
-      <li><a href="index.html" class="nav-link text-white-50"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
-      <li class="mt-1"><a href="problems.html" class="nav-link text-white-50"><i class="bi bi-file-earmark-code me-2"></i>Problems</a></li>
+      <li><a href="index.html" class="nav-link"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+      <li class="mt-1"><a href="problems.html" class="nav-link"><i class="bi bi-file-earmark-code me-2"></i>Problems</a></li>
       <li class="mt-1"><a href="competitions.html" class="nav-link active"><i class="bi bi-trophy me-2"></i>Competitions</a></li>
-      <li class="mt-1" id="nav-users"><a href="users.html" class="nav-link text-white-50"><i class="bi bi-people me-2"></i>Users</a></li>
+      <li class="mt-1" id="nav-users"><a href="users.html" class="nav-link"><i class="bi bi-people me-2"></i>Users</a></li>
     </ul>
-    <hr class="text-white-50"/>
-    <div class="d-flex align-items-center text-white">
+    <hr/>
+    <div class="d-flex align-items-center">
       <div class="me-2">
         <div id="sidebar-username" class="fw-semibold small"></div>
-        <div id="sidebar-role" class="text-white-50" style="font-size:0.75rem;"></div>
+        <div id="sidebar-role" style="font-size:0.75rem;"></div>
       </div>
-      <a href="login.html" class="ms-auto text-white-50" onclick="logout()"><i class="bi bi-box-arrow-right"></i></a>
+      <a href="login.html" class="ms-auto" style="color:rgba(255,255,255,0.55);" onclick="logout()"><i class="bi bi-box-arrow-right"></i></a>
     </div>
   </nav>
 
   <div id="page-content" class="flex-grow-1">
-    <header class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom bg-white shadow-sm">
+    <header class="d-flex align-items-center justify-content-between px-4 py-3">
       <h5 class="mb-0 fw-semibold">Competitions</h5>
-      <span class="badge bg-primary" id="header-role"></span>
+      <div class="d-flex align-items-center gap-3">
+        <span class="badge" id="header-role"></span>
+        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+      </div>
     </header>
 
-    <main class="p-4">
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <p class="text-muted mb-0">Manage yearly programming competitions. Each competition has Novice and Advanced problem sets.</p>
+    <main>
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <p class="text-muted mb-0">Manage yearly programming competitions. Each competition has Practice, Novice, and Advanced problem sets.</p>
         <button class="btn btn-success" id="btn-add-competition" data-bs-toggle="modal" data-bs-target="#compModal" onclick="openCompModal()">
           <i class="bi bi-plus-lg me-1"></i> New Competition
         </button>
@@ -49,7 +55,6 @@
 
       <div id="competitions-alert" class="alert d-none mb-3"></div>
 
-      <!-- Competition cards grid -->
       <div class="row g-4" id="competitions-grid">
         <div class="col-12 text-center text-muted py-5">Loading…</div>
       </div>
@@ -57,9 +62,9 @@
   </div>
 </div>
 
-<!-- ── CREATE / EDIT COMPETITION MODAL ───────────────────────── -->
+<!-- ── CREATE / EDIT COMPETITION MODAL (year + status only) ───── -->
 <div class="modal fade" id="compModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+  <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header bg-success text-white">
         <h5 class="modal-title" id="compModalLabel">New Competition</h5>
@@ -72,32 +77,14 @@
             <label class="form-label fw-semibold">Competition Year <span class="text-danger">*</span></label>
             <input type="number" id="comp-year" class="form-control" required min="2000" max="2100" placeholder="e.g. 2026"/>
           </div>
-          <div class="mb-3">
+          <div class="mb-2">
             <label class="form-label fw-semibold">Status</label>
             <select id="comp-status" class="form-select">
               <option value="Draft">Draft</option>
               <option value="Published">Published</option>
             </select>
           </div>
-
-          <!-- Problem assignment -->
-          <hr/>
-          <h6 class="fw-semibold mb-3">Assign Problems</h6>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold text-primary">Novice Problems</label>
-              <div id="novice-problem-list" class="problem-assign-box border rounded p-2 bg-light" style="min-height:120px; max-height:220px; overflow-y:auto;">
-                <div class="text-muted small">Loading problems…</div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold text-danger">Advanced Problems</label>
-              <div id="advanced-problem-list" class="problem-assign-box border rounded p-2 bg-light" style="min-height:120px; max-height:220px; overflow-y:auto;">
-                <div class="text-muted small">Loading problems…</div>
-              </div>
-            </div>
-          </div>
-          <div class="form-text mt-2">Check the problems to include in each division. A problem can only be in one category at a time.</div>
+          <div class="form-text">After saving, use the <strong>Problems</strong> button on the competition card to add or remove problems.</div>
         </form>
       </div>
       <div class="modal-footer">
@@ -105,6 +92,61 @@
         <button class="btn btn-success" onclick="saveCompetition()">
           <span id="save-comp-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
           Save Competition
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PROBLEM PICKER MODAL ───────────────────────────────────── -->
+<div class="modal fade" id="problemPickerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title"><i class="bi bi-collection me-2"></i>Assign Problems — <span id="picker-comp-label"></span></h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Filter bar -->
+        <div class="row g-2 mb-3">
+          <div class="col-md-5">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-search"></i></span>
+              <input type="text" id="picker-search" class="form-control" placeholder="Search by title…"/>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <select id="picker-filter-category" class="form-select">
+              <option value="">All Categories</option>
+              <option value="Practice">Practice</option>
+              <option value="Novice">Novice</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select id="picker-filter-status" class="form-select">
+              <option value="">All (In &amp; Out)</option>
+              <option value="in">In Competition</option>
+              <option value="out">Not in Competition</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+          <span id="picker-count"></span>
+          <div class="d-flex gap-3">
+            <a href="#" onclick="pickerBulk(true); return false;">Select all (visible)</a>
+            <a href="#" onclick="pickerBulk(false); return false;">Deselect all (visible)</a>
+          </div>
+        </div>
+
+        <div id="picker-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="applyProblemPicker()">
+          <span id="picker-save-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+          <i class="bi bi-check-lg me-1"></i>Save Selection
         </button>
       </div>
     </div>
@@ -120,8 +162,11 @@
         <button class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="view-comp-body"></div>
-      <div class="modal-footer">
+      <div class="modal-footer flex-wrap">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-outline-secondary" onclick="printCompetition('Practice')">
+          <i class="bi bi-printer me-1"></i> Print Practice PDF
+        </button>
         <button class="btn btn-outline-secondary" onclick="printCompetition('Novice')">
           <i class="bi bi-printer me-1"></i> Print Novice PDF
         </button>

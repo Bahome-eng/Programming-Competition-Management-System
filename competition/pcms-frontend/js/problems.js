@@ -10,30 +10,73 @@ let allProblems  = [];    // master list from API
 let editingId    = null;  // problem ID being edited (null = create)
 let deletingId   = null;  // problem ID staged for deletion
 let viewingProb  = null;  // currently viewed problem object
+let testCaseRowCounter = 0;  // monotonic counter for unique row DOM ids
 
 const CATEGORY_BADGE = {
-  Practice: 'badge bg-secondary',
-  Novice:   'badge bg-info text-dark',
-  Advanced: 'badge bg-danger',
+  Practice: 'badge-practice',
+  Novice:   'badge-novice',
+  Advanced: 'badge-advanced',
 };
 
 const LANG_ICON = { Java: '☕', 'C++': '⚡', Python: '🐍' };
 
+// ── TEST CASES UI ─────────────────────────────────────────────
+/**
+ * Render one editable test case row inside #test-cases-list.
+ * Each row is an <input> pair (input / expected) plus a remove button.
+ * No IDs are tracked here — on save we collect rows in DOM order and POST
+ * the whole list; the backend replaces the full set.
+ */
+function addTestCaseRow(input = '', expected = '') {
+  const list = document.getElementById('test-cases-list');
+  if (!list) return;
+  const rowId = `tc-row-${++testCaseRowCounter}`;
+  const row = document.createElement('div');
+  row.className = 'row g-2 mb-2 align-items-start';
+  row.id = rowId;
+  row.innerHTML = `
+    <div class="col-md-5">
+      <textarea class="form-control font-monospace tc-input" rows="2" placeholder="Input…"></textarea>
+    </div>
+    <div class="col-md-5">
+      <textarea class="form-control font-monospace tc-expected" rows="2" placeholder="Expected output…"></textarea>
+    </div>
+    <div class="col-md-2 d-flex align-items-stretch">
+      <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="document.getElementById('${rowId}').remove()" title="Remove">
+        <i class="bi bi-trash"></i>
+      </button>
+    </div>`;
+  list.appendChild(row);
+  // Set values after the textarea is in the DOM so newlines are preserved
+  row.querySelector('.tc-input').value = input;
+  row.querySelector('.tc-expected').value = expected;
+}
+
+function clearTestCaseRows() {
+  const list = document.getElementById('test-cases-list');
+  if (list) list.innerHTML = '';
+}
+
+function collectTestCases() {
+  return [...document.querySelectorAll('#test-cases-list .row')].map((row, i) => ({
+    input:    row.querySelector('.tc-input').value,
+    expected: row.querySelector('.tc-expected').value,
+    is_sample: true,
+    order: i,
+  })).filter(tc => tc.input.trim() !== '' || tc.expected.trim() !== '');
+}
+
 // ── INIT ──────────────────────────────────────────────────────
 async function initProblems() {
-  // Hide "Add Problem" button if user has no write access
   if (!canWrite('problems')) {
     const btn = document.getElementById('btn-add-problem');
     if (btn) btn.style.display = 'none';
   }
   await loadProblems();
-
-  // Live search + filter
   document.getElementById('search-input').addEventListener('input', renderTable);
   document.getElementById('filter-category').addEventListener('change', renderTable);
 }
 
-// ── LOAD ──────────────────────────────────────────────────────
 async function loadProblems() {
   try {
     allProblems = await Problems.list();
@@ -64,7 +107,6 @@ function renderTable() {
   tbody.innerHTML = filtered.map((p, i) => {
     const canEdit   = canWrite('problems');
     const canDelete = session && ['admin', 'manager'].includes(session.role);
-
     return `
     <tr>
       <td class="text-muted">${i + 1}</td>
@@ -73,7 +115,7 @@ function renderTable() {
           ${escHtml(p.title)}
         </a>
       </td>
-      <td><span class="${CATEGORY_BADGE[p.category] || 'badge bg-secondary'}">${escHtml(p.category)}</span></td>
+      <td><span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'}">${escHtml(p.category)}</span></td>
       <td>${p.solution_language ? `${LANG_ICON[p.solution_language] || ''} ${escHtml(p.solution_language)}` : '<span class="text-muted">—</span>'}</td>
       <td class="text-muted small">${escHtml(p.added_by || '—')}</td>
       <td>
@@ -81,7 +123,7 @@ function renderTable() {
           <button class="btn btn-sm btn-outline-primary" onclick="viewProblem(${p.id})">
             <i class="bi bi-eye"></i>
           </button>
-          ${canEdit ? `<button class="btn btn-sm btn-outline-warning" onclick="openProblemModal(${p.id})">
+          ${canEdit ? `<button class="btn btn-sm btn-outline-warning" onclick="openProblemModalFromGrid(${p.id})">
             <i class="bi bi-pencil"></i>
           </button>` : ''}
           ${canDelete ? `<button class="btn btn-sm btn-outline-danger" onclick="stageProblemDelete(${p.id}, '${escHtml(p.title)}')">
@@ -94,26 +136,34 @@ function renderTable() {
 }
 
 // ── OPEN ADD / EDIT MODAL ─────────────────────────────────────
+/**
+ * Populate the problem modal form. Showing the modal is the caller's job.
+ * (The "Add Problem" button uses data-bs-toggle; the table Edit buttons
+ * call openProblemModalFromGrid below which both fills AND shows.)
+ */
 async function openProblemModal(id = null) {
   editingId = id;
   const label = document.getElementById('problemModalLabel');
 
-  // Reset form
   document.getElementById('problem-form').reset();
   document.getElementById('existing-file-link').classList.add('d-none');
+  clearTestCaseRows();
 
   if (id) {
     label.textContent = 'Edit Problem';
     try {
       const p = await Problems.get(id);
-      document.getElementById('problem-id').value          = p.id;
-      document.getElementById('prob-title').value          = p.title || '';
-      document.getElementById('prob-category').value       = p.category || '';
-      document.getElementById('prob-description').value    = p.description || '';
-      document.getElementById('prob-input').value          = p.input || '';
-      document.getElementById('prob-output').value         = p.output || '';
-      document.getElementById('prob-testdata').value       = p.test_data || '';
-      document.getElementById('prob-language').value       = p.solution_language || '';
+      document.getElementById('problem-id').value       = p.id;
+      document.getElementById('prob-title').value       = p.title || '';
+      document.getElementById('prob-category').value    = p.category || '';
+      document.getElementById('prob-description').value = p.description || '';
+      document.getElementById('prob-input').value       = p.input || '';
+      document.getElementById('prob-output').value      = p.output || '';
+      document.getElementById('prob-testdata').value    = p.test_data || '';
+      document.getElementById('prob-language').value    = p.solution_language || '';
+
+      // Populate existing test cases
+      (p.test_cases || []).forEach(tc => addTestCaseRow(tc.input || '', tc.expected || ''));
 
       if (p.solution_file_url) {
         const anchor = document.getElementById('existing-file-anchor');
@@ -131,6 +181,12 @@ async function openProblemModal(id = null) {
   }
 }
 
+/** Open + show the modal for the Edit button in the grid. */
+async function openProblemModalFromGrid(id) {
+  await openProblemModal(id);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('problemModal')).show();
+}
+
 // ── SAVE (create or update) ───────────────────────────────────
 async function saveProblem() {
   const title    = document.getElementById('prob-title').value.trim();
@@ -139,8 +195,10 @@ async function saveProblem() {
   const input    = document.getElementById('prob-input').value.trim();
   const output   = document.getElementById('prob-output').value.trim();
 
-  if (!title || !category || !desc || !input || !output) {
-    showAlert('problems-alert', 'warning', 'Please fill in all required fields (Title, Category, Description, Input, Output).');
+  // Only Title is required. Everything else — including category — can be
+  // filled in later. Great for drafting half-finished problems.
+  if (!title) {
+    showAlert('problems-alert', 'warning', 'Title is required.');
     return;
   }
 
@@ -152,6 +210,11 @@ async function saveProblem() {
   formData.append('output',            output);
   formData.append('test_data',         document.getElementById('prob-testdata').value);
   formData.append('solution_language', document.getElementById('prob-language').value);
+
+  // Structured test cases — sent as a JSON string because multipart/form-data
+  // can't carry nested arrays directly. The serializer parses this on the
+  // backend in ProblemSerializer.to_internal_value.
+  formData.append('test_cases', JSON.stringify(collectTestCases()));
 
   const fileInput = document.getElementById('prob-solution-file');
   if (fileInput.files.length) {
@@ -186,20 +249,16 @@ async function viewProblem(id) {
   try {
     viewingProb = await Problems.get(id);
     const p = viewingProb;
-
     document.getElementById('view-prob-title').textContent = p.title;
-
     document.getElementById('view-prob-body').innerHTML = `
       <div class="mb-3">
-        <span class="${CATEGORY_BADGE[p.category] || 'badge bg-secondary'} me-2">${escHtml(p.category)}</span>
-        ${p.solution_language ? `<span class="badge bg-light text-dark border">${LANG_ICON[p.solution_language] || ''} ${escHtml(p.solution_language)}</span>` : ''}
+        <span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'} me-2">${escHtml(p.category)}</span>
+        ${p.solution_language ? `<span class="badge bg-secondary">${LANG_ICON[p.solution_language] || ''} ${escHtml(p.solution_language)}</span>` : ''}
       </div>
-
       <div class="mb-4">
         <div class="prob-section-label">Description</div>
         <div>${escHtml(p.description)}</div>
       </div>
-
       <div class="row g-4 mb-4">
         <div class="col-md-6">
           <div class="prob-section-label">Input</div>
@@ -210,13 +269,38 @@ async function viewProblem(id) {
           <div class="prob-code-block">${escHtml(p.output)}</div>
         </div>
       </div>
-
       ${p.test_data ? `
       <div class="mb-4">
-        <div class="prob-section-label">Test Data</div>
+        <div class="prob-section-label">Test Data (notes)</div>
         <div class="prob-code-block">${escHtml(p.test_data)}</div>
       </div>` : ''}
-
+      ${(p.test_cases && p.test_cases.length) ? `
+      <div class="mb-4">
+        <div class="prob-section-label">Sample Test Cases</div>
+        <div class="table-responsive">
+          <table class="table table-sm mb-0" style="border-collapse: separate; border-spacing: 0 8px;">
+            <thead>
+              <tr>
+                <th style="width:40px;">#</th>
+                <th>Input</th>
+                <th>Expected Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${p.test_cases.map((tc, i) => `
+                <tr>
+                  <td class="text-muted align-top pt-2"><strong>${i + 1}</strong></td>
+                  <td class="align-top" style="width:50%;">
+                    <pre class="prob-code-block mb-0" style="padding:10px 14px;">${escHtml(tc.input || '')}</pre>
+                  </td>
+                  <td class="align-top" style="width:50%;">
+                    <pre class="prob-code-block mb-0" style="padding:10px 14px;">${escHtml(tc.expected || '')}</pre>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ''}
       ${p.solution_file_url ? `
       <div class="mb-2">
         <div class="prob-section-label">Solution File</div>
@@ -225,27 +309,38 @@ async function viewProblem(id) {
         </a>
       </div>` : ''}
     `;
-
-    // Show/hide edit button based on role
     document.getElementById('view-edit-btn').style.display = canWrite('problems') ? '' : 'none';
-
-    new bootstrap.Modal(document.getElementById('viewProblemModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('viewProblemModal')).show();
   } catch (err) {
     showAlert('problems-alert', 'danger', 'Could not load problem: ' + err.message);
   }
 }
 
+/**
+ * Switch from the View modal into the Edit modal for the same problem.
+ * Same bug-fix pattern as competitions.js: wait for the first modal's
+ * `hidden.bs.modal` event before opening the next, and use
+ * getOrCreateInstance instead of `new bootstrap.Modal(...)`.
+ */
 function editFromView() {
-  bootstrap.Modal.getInstance(document.getElementById('viewProblemModal')).hide();
-  setTimeout(() => openProblemModal(viewingProb.id), 300);
-  new bootstrap.Modal(document.getElementById('problemModal')).show();
+  if (!viewingProb) return;
+  const viewEl = document.getElementById('viewProblemModal');
+  const viewModal = bootstrap.Modal.getOrCreateInstance(viewEl);
+
+  viewEl.addEventListener('hidden.bs.modal', async function handler() {
+    viewEl.removeEventListener('hidden.bs.modal', handler);
+    await openProblemModal(viewingProb.id);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('problemModal')).show();
+  });
+
+  viewModal.hide();
 }
 
 // ── DELETE ────────────────────────────────────────────────────
 function stageProblemDelete(id, title) {
   deletingId = id;
   document.getElementById('delete-problem-name').textContent = title;
-  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteModal')).show();
 }
 
 async function confirmDelete() {
@@ -253,7 +348,6 @@ async function confirmDelete() {
   const btn     = document.getElementById('confirm-delete-btn');
   spinner.classList.remove('d-none');
   btn.disabled = true;
-
   try {
     await Problems.remove(deletingId);
     bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
@@ -283,5 +377,4 @@ function escHtml(str) {
   );
 }
 
-// Start
 initProblems();

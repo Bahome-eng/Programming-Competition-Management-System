@@ -1,13 +1,15 @@
 /**
  * users.js – User management page (admin only).
+ *
+ * Shows the total user count at the top (since the dashboard no longer
+ * shows it as a stat card).
  */
 
-let allUsers    = [];
-let editingUser = null;
+let allUsers     = [];
+let editingUser  = null;
 let deletingUser = null;
 
 async function initUsers() {
-  // Block non-admins
   if (!isAdmin()) {
     document.getElementById('access-denied').classList.remove('d-none');
     document.getElementById('users-section').style.display = 'none';
@@ -20,9 +22,15 @@ async function loadUsers() {
   try {
     allUsers = await Users.list();
     renderUsersTable();
+    renderUsersStat();
   } catch (err) {
     showAlert('users-alert', 'danger', 'Failed to load users: ' + err.message);
   }
+}
+
+function renderUsersStat() {
+  const el = document.getElementById('users-count');
+  if (el) el.textContent = allUsers.length;
 }
 
 function renderUsersTable() {
@@ -31,23 +39,22 @@ function renderUsersTable() {
     tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-5">No users yet.</td></tr>';
     return;
   }
-
   const roleLabel = { admin: 'Administrator', manager: 'Competition Manager', contributor: 'Contributor' };
-  const roleBadge = { admin: 'bg-purple text-white', manager: 'bg-warning text-dark', contributor: 'bg-success' };
+  const roleBadge = { admin: 'badge-admin', manager: 'badge-manager', contributor: 'badge-contrib' };
 
   tbody.innerHTML = allUsers.map(u => `
     <tr>
       <td><strong>${escHtml(u.username)}</strong></td>
       <td>${escHtml(u.school || '—')}</td>
       <td>
-        <span class="badge ${roleBadge[u.role] || 'bg-secondary'}" style="${u.role === 'admin' ? 'background:#6f42c1!important;' : ''}">
+        <span class="badge ${roleBadge[u.role] || 'bg-secondary'}">
           ${roleLabel[u.role] || u.role}
         </span>
       </td>
       <td class="text-muted small">${u.date_joined ? new Date(u.date_joined).toLocaleDateString() : '—'}</td>
       <td>
         <div class="d-flex gap-1">
-          <button class="btn btn-sm btn-outline-warning" onclick="openUserModal(${u.id})">
+          <button class="btn btn-sm btn-outline-warning" onclick="openUserModalFromGrid(${u.id})">
             <i class="bi bi-pencil"></i>
           </button>
           <button class="btn btn-sm btn-outline-danger" onclick="stageUserDelete(${u.id}, '${escHtml(u.username)}')">
@@ -59,13 +66,17 @@ function renderUsersTable() {
   `).join('');
 }
 
+/**
+ * Populate the user modal form. Showing the modal is the caller's job.
+ * The "Add User" button uses data-bs-toggle so it auto-shows; the table
+ * Edit buttons call openUserModalFromGrid which both fills AND shows.
+ */
 function openUserModal(id = null) {
   editingUser = id;
   document.getElementById('user-form').reset();
   document.getElementById('userModalLabel').textContent = id ? 'Edit User' : 'Add User';
   document.getElementById('user-id').value = '';
 
-  // On edit, hide password field (use a separate reset-password flow in production)
   const pwField = document.getElementById('password-field');
   pwField.style.display = id ? 'none' : '';
 
@@ -78,6 +89,12 @@ function openUserModal(id = null) {
       document.getElementById('user-role').value     = u.role;
     }
   }
+}
+
+/** Fill the modal AND show it — used by the table's Edit buttons. */
+function openUserModalFromGrid(id) {
+  openUserModal(id);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('userModal')).show();
 }
 
 async function saveUser() {
@@ -97,11 +114,9 @@ async function saveUser() {
 
   const spinner = document.getElementById('save-user-spinner');
   spinner.classList.remove('d-none');
-
   try {
     const payload = { username, school, role };
     if (password) payload.password = password;
-
     if (editingUser) {
       await Users.update(editingUser, payload);
       showAlert('users-alert', 'success', `User "${username}" updated.`);
@@ -109,7 +124,6 @@ async function saveUser() {
       await Users.create(payload);
       showAlert('users-alert', 'success', `User "${username}" created.`);
     }
-
     bootstrap.Modal.getInstance(document.getElementById('userModal')).hide();
     await loadUsers();
   } catch (err) {
@@ -122,7 +136,7 @@ async function saveUser() {
 function stageUserDelete(id, username) {
   deletingUser = id;
   document.getElementById('delete-user-name').textContent = username;
-  new bootstrap.Modal(document.getElementById('deleteUserModal')).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteUserModal')).show();
 }
 
 async function confirmDeleteUser() {

@@ -7,20 +7,25 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
   <link rel="stylesheet" href="css/style.css"/>
+  <!-- Theme script loaded first to avoid FOUC -->
+  <script src="js/theme.js"></script>
 </head>
+
 <body class="login-bg d-flex align-items-center justify-content-center min-vh-100">
 
-  <div class="card login-card shadow-lg border-0">
-    <div class="card-body p-5">
+  <!-- Theme toggle — fixed to top-right -->
+  <button id="theme-toggle" class="theme-toggle position-fixed" style="top:1.25rem; right:1.25rem;" aria-label="Toggle theme" title="Toggle theme">
+    <i class="bi bi-moon-stars-fill"></i>
+  </button>
 
-      <!-- Logo / title -->
+  <div class="card login-card">
+    <div class="card-body">
       <div class="text-center mb-4">
         <i class="bi bi-code-square text-primary" style="font-size:3rem;"></i>
         <h3 class="fw-bold mt-2">PCMS</h3>
         <p class="text-muted small">Programming Competition Management System</p>
       </div>
 
-      <!-- Alert placeholder -->
       <div id="login-alert" class="alert d-none" role="alert"></div>
 
       <form id="login-form" novalidate>
@@ -31,6 +36,7 @@
             <input type="text" class="form-control" id="username" placeholder="Enter username" required autocomplete="username"/>
           </div>
         </div>
+
         <div class="mb-4">
           <label for="password" class="form-label fw-semibold">Password</label>
           <div class="input-group">
@@ -41,6 +47,7 @@
             </button>
           </div>
         </div>
+
         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="login-btn">
           <span id="login-spinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
           Sign In
