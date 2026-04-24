@@ -85,7 +85,11 @@ WSGI_APPLICATION = 'compapp.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-USE_MYSQL = os.environ.get('USE_MYSQL', '0') == '1'
+#
+#
+#------>FOR TESTING, WILL CHANGE LATER<-----
+'''
+USE_MYSQL = os.environ.get('USE_MYSQL', '0') == '0'
 
 if USE_MYSQL:
     DATABASES = {
@@ -109,6 +113,26 @@ else:
             'NAME':   BASE_DIR / 'db.sqlite3',
         }
     }
+'''
+#----->FOR TESTING, WILL CHANGE LATER<------
+#
+#
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'compdb',
+        'USER': 'compuser',
+        'PASSWORD': 'jEy39Qxm',
+        'HOST': 'localhost',
+        'PORT': '3306',
+        'OPTIONS': {
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+        },
+        'ATOMIC_REQUESTS': False,   
+    }   
+}
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
