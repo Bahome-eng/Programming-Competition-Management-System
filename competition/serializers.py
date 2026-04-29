@@ -1,15 +1,24 @@
 import os
+import json
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import Problem, Competition
+from .models import Problem, Competition, TestCase
 
 DIFFICULTY_CHOICES = ['practice', 'novice', 'expert']
 
 
+# ---------- TestCase Serializer ----------
+class TestCaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model  = TestCase
+        fields = ['id', 'input', 'expected', 'is_sample', 'order']
+
+
 # ---------- Problem Serializer ----------
 class ProblemSerializer(serializers.ModelSerializer):
-    id       = serializers.ReadOnlyField()
-    added_by = serializers.SerializerMethodField()
+    id         = serializers.ReadOnlyField()
+    added_by   = serializers.SerializerMethodField()
+    test_cases = TestCaseSerializer(many=True, read_only=True)
 
     # Expose input_format / output_format as 'input' / 'output' to match frontend
     input  = serializers.CharField(source='input_format', allow_blank=True, default='')
@@ -29,7 +38,7 @@ class ProblemSerializer(serializers.ModelSerializer):
             'input', 'output', 'test_data',
             'solution_language', 'solution_file',
             'solution_file_url', 'solution_file_name',
-            'added_by', 'division',
+            'added_by', 'division', 'test_cases',
         ]
 
     def get_added_by(self, obj):
@@ -60,6 +69,43 @@ class ProblemSerializer(serializers.ModelSerializer):
                 f"Difficulty must be one of: {', '.join(DIFFICULTY_CHOICES)}"
             )
         return value
+
+    def to_internal_value(self, data):
+        # test_cases arrives as a JSON string from multipart/form-data
+        mutable = data.copy() if hasattr(data, 'copy') else dict(data)
+        if 'test_cases' in mutable:
+            raw = mutable['test_cases']
+            if isinstance(raw, str):
+                try:
+                    mutable['test_cases'] = json.loads(raw)
+                except json.JSONDecodeError:
+                    mutable['test_cases'] = []
+        return super().to_internal_value(mutable)
+
+    def _save_test_cases(self, instance, test_cases_data):
+        if test_cases_data is None:
+            return
+        instance.test_cases.all().delete()
+        for tc in test_cases_data:
+            TestCase.objects.create(
+                problem=instance,
+                input=tc.get('input', ''),
+                expected=tc.get('expected', ''),
+                is_sample=tc.get('is_sample', True),
+                order=tc.get('order', 0),
+            )
+
+    def create(self, validated_data):
+        test_cases_data = validated_data.pop('test_cases', None)
+        instance = super().create(validated_data)
+        self._save_test_cases(instance, test_cases_data)
+        return instance
+
+    def update(self, instance, validated_data):
+        test_cases_data = validated_data.pop('test_cases', None)
+        instance = super().update(instance, validated_data)
+        self._save_test_cases(instance, test_cases_data)
+        return instance
 
     def validate_description(self, value):
         if len(value.strip()) < 10:
