@@ -184,6 +184,73 @@ main { padding: 1.5rem; }
 #sidebar-username { color: #ffffff; }
 #sidebar-role     { color: rgba(255,255,255,0.55) !important; }
 
+/* Sidebar username clickable button */
+.sidebar-user-btn {
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  cursor: pointer;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  border-radius: 6px;
+  display: block;
+  text-align: left;
+}
+.sidebar-user-btn:hover { background: rgba(255,255,255,0.1); }
+.sidebar-user-btn:active { background: rgba(255,255,255,0.18); }
+
+/* Profile modal: shield icon */
+.profile-icon-wrap {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto;
+  font-size: 1.75rem;
+  box-shadow: var(--shadow-out-sm);
+}
+
+/* Profile modal: field wrapper for eye toggle */
+.profile-field-wrap {
+  position: relative;
+}
+.profile-field-wrap .form-control {
+  padding-right: 2.75rem;
+}
+.profile-field-wrap .btn-eye {
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  padding: 0.25rem;
+  line-height: 1;
+  font-size: 1rem;
+  z-index: 5;
+  transition: color var(--transition);
+}
+.profile-field-wrap .btn-eye:hover { color: var(--primary); }
+
+/* Profile modal: "Change Password" section divider */
+.profile-section-divider {
+  display: flex; align-items: center; gap: 0.75rem;
+  color: var(--text-faint);
+  font-size: 0.72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.profile-section-divider::before,
+.profile-section-divider::after {
+  content: ''; flex: 1; height: 1px;
+  background: var(--border);
+}
+
 /* ── THEME TOGGLE ────────────────────────────────────────────── */
 .theme-toggle {
   display: inline-flex;

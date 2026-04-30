@@ -106,6 +106,12 @@ const Users = {
   },
 };
 
+// ── ME (own profile) ──────────────────────────────────────────
+const Me = {
+  async get()         { return apiFetch('GET',   '/me'); },
+  async update(data)  { return apiFetch('PATCH', '/me', data); },
+};
+
 // ── STATS (dashboard) ─────────────────────────────────────────
 const Stats = {
   async get() {

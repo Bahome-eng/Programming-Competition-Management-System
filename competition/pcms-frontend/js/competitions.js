@@ -56,7 +56,10 @@ function renderCompetitionGrid() {
       <div class="card comp-card h-100">
         <div class="card-body">
           <div class="d-flex align-items-start justify-content-between mb-2">
-            <div class="comp-year-badge">${c.year}</div>
+            <div>
+              <div class="fw-semibold">${escHtml(c.name || c.year + ' Competition')}</div>
+              <div class="text-muted" style="font-size:0.75rem;">${c.year}</div>
+            </div>
             <span class="badge ${c.status === 'Published' ? 'bg-success' : 'bg-secondary'}">${c.status}</span>
           </div>
           <div class="d-flex flex-wrap gap-3 text-muted small mb-3">
@@ -69,7 +72,7 @@ function renderCompetitionGrid() {
             ${canManage ? `
             <button class="btn btn-sm btn-outline-success" onclick="openProblemPicker(${c.id})" title="Assign problems"><i class="bi bi-collection me-1"></i>Problems</button>
             <button class="btn btn-sm btn-outline-warning" onclick="openCompModalFromGrid(${c.id})" title="Edit"><i class="bi bi-pencil"></i></button>
-            <button class="btn btn-sm btn-outline-danger" onclick="stageCompDelete(${c.id}, ${c.year})" title="Delete"><i class="bi bi-trash"></i></button>` : ''}
+            <button class="btn btn-sm btn-outline-danger" onclick="stageCompDelete(${c.id})" title="Delete"><i class="bi bi-trash"></i></button>` : ''}
           </div>
         </div>
       </div>
@@ -84,6 +87,7 @@ async function openCompModal(id = null) {
     try {
       const comp = await Competitions.get(id);
       document.getElementById('comp-id').value     = comp.id;
+      document.getElementById('comp-name').value   = comp.name || '';
       document.getElementById('comp-year').value   = comp.year;
       document.getElementById('comp-status').value = comp.status;
     } catch (err) {
@@ -98,6 +102,7 @@ async function openCompModalFromGrid(id) {
 }
 
 async function saveCompetition() {
+  const name   = (document.getElementById('comp-name').value || '').trim();
   const year   = parseInt(document.getElementById('comp-year').value);
   const status = document.getElementById('comp-status').value;
   if (!year || year < 2000 || year > 2100) {
@@ -107,13 +112,14 @@ async function saveCompetition() {
   const spinner = document.getElementById('save-comp-spinner');
   spinner.classList.remove('d-none');
   try {
-    const payload = { year, status };
+    const displayName = name || `${year} Competition`;
+    const payload = { year, status, name };
     if (editingCompId) {
       await Competitions.update(editingCompId, payload);
-      showAlert('competitions-alert', 'success', `Competition ${year} updated.`);
+      showAlert('competitions-alert', 'success', `"${displayName}" updated.`);
     } else {
       await Competitions.create(payload);
-      showAlert('competitions-alert', 'success', `Competition ${year} created.`);
+      showAlert('competitions-alert', 'success', `"${displayName}" created.`);
     }
     bootstrap.Modal.getInstance(document.getElementById('compModal')).hide();
     await loadCompetitions();
@@ -135,7 +141,7 @@ async function openProblemPicker(compId) {
     return;
   }
   pickerSelectedIds = new Set((comp.problems || []).map(p => p.id));
-  document.getElementById('picker-comp-label').textContent = `${comp.year} Competition`;
+  document.getElementById('picker-comp-label').textContent = comp.name || `${comp.year} Competition`;
   document.getElementById('picker-search').value = '';
   document.getElementById('picker-filter-category').value = '';
   document.getElementById('picker-filter-status').value = '';
@@ -228,7 +234,7 @@ async function viewCompetition(id) {
   try {
     viewingComp = await Competitions.get(id);
     const c = viewingComp;
-    document.getElementById('view-comp-title').textContent = `${c.year} Programming Competition`;
+    document.getElementById('view-comp-title').textContent = c.name || `${c.year} Competition`;
     const practice = (c.problems || []).filter(p => p.category === 'Practice');
     const novice   = (c.problems || []).filter(p => p.category === 'Novice');
     const advanced = (c.problems || []).filter(p => p.category === 'Advanced');
@@ -266,8 +272,9 @@ function printCompetition(division) {
   if (!viewingComp) return;
   const c = viewingComp;
   const problems = (c.problems || []).filter(p => p.category === division);
+  const compTitle = c.name || `${c.year} Competition`;
   const win = window.open('', '_blank');
-  win.document.write(`<!DOCTYPE html><html><head><title>${c.year} ${division} Competition</title><style>body{font-family:Arial,sans-serif;margin:40px;}h1{text-align:center;}.problem{page-break-after:always;padding:20px 0;}.label{font-size:0.75rem;text-transform:uppercase;color:#666;font-weight:600;margin-top:16px;}pre{background:#f5f5f5;padding:12px;border-radius:4px;white-space:pre-wrap;}</style></head><body><h1>${c.year} ${division} Programming Competition</h1>`);
+  win.document.write(`<!DOCTYPE html><html><head><title>${escHtml(compTitle)} – ${division}</title><style>body{font-family:Arial,sans-serif;margin:40px;}h1{text-align:center;}.problem{page-break-after:always;padding:20px 0;}.label{font-size:0.75rem;text-transform:uppercase;color:#666;font-weight:600;margin-top:16px;}pre{background:#f5f5f5;padding:12px;border-radius:4px;white-space:pre-wrap;}</style></head><body><h1>${escHtml(compTitle)} – ${division}</h1>`);
   problems.forEach((p, i) => {
     win.document.write(`<div class="problem"><h2>Problem ${i + 1}: ${escHtml(p.title)}</h2><div class="label">Description</div><p>${escHtml(p.description || '')}</p><div class="label">Input</div><pre>${escHtml(p.input || '')}</pre><div class="label">Output</div><pre>${escHtml(p.output || '')}</pre>${p.test_data ? `<div class="label">Test Data</div><pre>${escHtml(p.test_data)}</pre>` : ''}</div>`);
   });
@@ -276,9 +283,10 @@ function printCompetition(division) {
   win.print();
 }
 
-function stageCompDelete(id, year) {
+function stageCompDelete(id) {
   deletingCompId = id;
-  document.getElementById('delete-comp-name').textContent = `${year} Competition`;
+  const comp = allCompetitions.find(c => c.id === id);
+  document.getElementById('delete-comp-name').textContent = comp ? (comp.name || `${comp.year} Competition`) : 'this competition';
   bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteCompModal')).show();
 }
 

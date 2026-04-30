@@ -57,7 +57,10 @@ async function loadDashboard() {
     }
     tbody.innerHTML = recent.map(c => `
       <tr>
-        <td><strong>${c.year}</strong></td>
+        <td>
+          <strong>${escHtml(c.name || c.year + ' Competition')}</strong>
+          <div class="text-muted" style="font-size:0.75rem;">${c.year}</div>
+        </td>
         <td>${c.practice_count ?? 0}</td>
         <td>${c.novice_count   ?? 0}</td>
         <td>${c.advanced_count ?? 0}</td>

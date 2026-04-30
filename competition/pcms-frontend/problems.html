@@ -27,7 +27,7 @@
     <hr/>
     <div class="d-flex align-items-center">
       <div class="me-2">
-        <div id="sidebar-username" class="fw-semibold small"></div>
+        <button type="button" id="sidebar-username" class="sidebar-user-btn fw-semibold small" data-bs-toggle="modal" data-bs-target="#profileModal"></button>
         <div id="sidebar-role" style="font-size:0.75rem;"></div>
       </div>
       <a href="login.html" class="ms-auto" style="color:rgba(255,255,255,0.55);" onclick="logout()"><i class="bi bi-box-arrow-right"></i></a>
@@ -209,6 +209,92 @@
         <button class="btn btn-danger" id="confirm-delete-btn" onclick="confirmDelete()">
           <span id="delete-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
           Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PROFILE MODAL ──────────────────────────────────────────── -->
+<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white py-3">
+        <h5 class="modal-title"><i class="bi bi-person-gear me-2"></i>My Account</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <!-- Step 1: verify identity -->
+        <div id="profile-verify-step">
+          <div class="text-center mb-4">
+            <div class="profile-icon-wrap mb-3"><i class="bi bi-shield-lock-fill"></i></div>
+            <p class="text-muted small mb-0">Enter your password to view or edit your credentials.</p>
+          </div>
+          <div id="profile-verify-alert" class="alert alert-danger d-none py-2 mb-3"></div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Password</label>
+            <div class="profile-field-wrap">
+              <input type="password" id="profile-verify-password" class="form-control"
+                placeholder="Enter your password" autocomplete="current-password"
+                onkeydown="if(event.key==='Enter')verifyProfilePassword()"/>
+              <button type="button" class="btn-eye" onclick="toggleEye('profile-verify-password',this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary w-100" onclick="verifyProfilePassword()">
+            <span id="verify-spinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+            Verify
+          </button>
+        </div>
+        <!-- Step 2: credentials -->
+        <div id="profile-edit-step" class="d-none">
+          <div id="profile-alert" class="alert d-none py-2 mb-3"></div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Role</label>
+            <input type="text" id="profile-role" class="form-control" readonly disabled/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Username</label>
+            <input type="text" id="profile-username" class="form-control" placeholder="Username" autocomplete="username"/>
+          </div>
+          <div class="mb-1">
+            <label class="form-label fw-semibold small">Current Password</label>
+            <div class="profile-field-wrap">
+              <input type="password" id="profile-current-password" class="form-control" readonly/>
+              <button type="button" class="btn-eye" onclick="toggleEye('profile-current-password',this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="profile-section-divider my-3"><span>Change Password</span></div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">New Password</label>
+            <div class="profile-field-wrap">
+              <input type="password" id="profile-new-password" class="form-control"
+                placeholder="Leave blank to keep current" autocomplete="new-password"/>
+              <button type="button" class="btn-eye" onclick="toggleEye('profile-new-password',this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold small">Confirm New Password</label>
+            <div class="profile-field-wrap">
+              <input type="password" id="profile-confirm" class="form-control"
+                placeholder="Confirm new password" autocomplete="new-password"/>
+              <button type="button" class="btn-eye" onclick="toggleEye('profile-confirm',this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="profile-save-btn" class="btn btn-primary d-none" onclick="saveProfile()">
+          <span id="profile-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+          Save Changes
         </button>
       </div>
     </div>

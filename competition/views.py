@@ -90,3 +90,25 @@ class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().order_by('username')
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAdminUser]
+
+
+# ── Me (own profile) ─────────────────────────────────────────────
+@api_view(['GET', 'PATCH'])
+@permission_classes([permissions.IsAuthenticated])
+def me(request):
+    user = request.user
+    role = 'admin' if user.is_superuser else ('manager' if user.is_staff else 'contributor')
+    if request.method == 'GET':
+        return Response({'username': user.username, 'role': role})
+    new_username = (request.data.get('username') or '').strip()
+    new_password = (request.data.get('password') or '').strip()
+    if new_username and new_username != user.username:
+        if User.objects.filter(username=new_username).exclude(pk=user.pk).exists():
+            return Response({'detail': 'Username already taken.'}, status=status.HTTP_400_BAD_REQUEST)
+        user.username = new_username
+    if new_password:
+        user.set_password(new_password)
+    user.save()
+    refresh = RefreshToken.for_user(user)
+    role = 'admin' if user.is_superuser else ('manager' if user.is_staff else 'contributor')
+    return Response({'username': user.username, 'role': role, 'token': str(refresh.access_token)})
