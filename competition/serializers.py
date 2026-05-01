@@ -148,13 +148,13 @@ class CompetitionSerializer(serializers.ModelSerializer):
         ]
 
     def get_novice_count(self, obj):
-        return obj.problems.filter(category='Novice').count()
+        return obj.problems.filter(difficulty='novice').count()
 
     def get_advanced_count(self, obj):
-        return obj.problems.filter(category='Advanced').count()
+        return obj.problems.filter(difficulty='expert').count()
 
     def get_practice_count(self, obj):
-        return obj.problems.filter(category='Practice').count()
+        return obj.problems.filter(difficulty='practice').count()
 
     def _set_problems(self, instance, novice_ids, advanced_ids, practice_ids):
         all_ids = list(set(novice_ids + advanced_ids + practice_ids))

@@ -18,6 +18,12 @@ const CATEGORY_BADGE = {
   Advanced: 'badge-advanced',
 };
 
+const DIFFICULTY_BADGE = {
+  practice: 'bg-success',
+  novice:   'bg-warning text-dark',
+  expert:   'bg-danger',
+};
+
 const LANG_ICON = { Java: '☕', 'C++': '⚡', Python: '🐍' };
 
 // ── TEST CASES UI ─────────────────────────────────────────────
@@ -74,7 +80,7 @@ async function initProblems() {
   }
   await loadProblems();
   document.getElementById('search-input').addEventListener('input', renderTable);
-  document.getElementById('filter-category').addEventListener('change', renderTable);
+  document.getElementById('filter-category').addEventListener('input', renderTable);
 }
 
 async function loadProblems() {
@@ -89,13 +95,13 @@ async function loadProblems() {
 // ── RENDER TABLE ──────────────────────────────────────────────
 function renderTable() {
   const q        = document.getElementById('search-input').value.toLowerCase();
-  const category = document.getElementById('filter-category').value;
+  const category = document.getElementById('filter-category').value.toLowerCase();
   const tbody    = document.getElementById('problems-body');
   const session  = getSession();
 
   const filtered = allProblems.filter(p => {
     const matchQ = !q || p.title.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
-    const matchC = !category || p.category === category;
+    const matchC = !category || (p.category || '').toLowerCase().includes(category);
     return matchQ && matchC;
   });
 
@@ -115,7 +121,8 @@ function renderTable() {
           ${escHtml(p.title)}
         </a>
       </td>
-      <td><span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'}">${escHtml(p.category)}</span></td>
+      <td><span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'}">${escHtml(p.category || '—')}</span></td>
+      <td>${p.difficulty ? `<span class="badge ${DIFFICULTY_BADGE[p.difficulty] || 'bg-secondary'}">${escHtml(p.difficulty)}</span>` : '<span class="text-muted">—</span>'}</td>
       <td>${p.solution_language ? `${LANG_ICON[p.solution_language] || ''} ${escHtml(p.solution_language)}` : '<span class="text-muted">—</span>'}</td>
       <td class="text-muted small">${escHtml(p.added_by || '—')}</td>
       <td>
@@ -153,10 +160,11 @@ async function openProblemModal(id = null) {
     label.textContent = 'Edit Problem';
     try {
       const p = await Problems.get(id);
-      document.getElementById('problem-id').value       = p.id;
-      document.getElementById('prob-title').value       = p.title || '';
-      document.getElementById('prob-category').value    = p.category || '';
-      document.getElementById('prob-description').value = p.description || '';
+      document.getElementById('problem-id').value        = p.id;
+      document.getElementById('prob-title').value        = p.title || '';
+      document.getElementById('prob-category').value     = p.category || '';
+      document.getElementById('prob-difficulty').value   = p.difficulty || '';
+      document.getElementById('prob-description').value  = p.description || '';
       document.getElementById('prob-input').value       = p.input || '';
       document.getElementById('prob-output').value      = p.output || '';
       document.getElementById('prob-testdata').value    = p.test_data || '';
@@ -205,6 +213,7 @@ async function saveProblem() {
   const formData = new FormData();
   formData.append('title',             title);
   formData.append('category',          category);
+  formData.append('difficulty',        document.getElementById('prob-difficulty').value);
   formData.append('description',       desc);
   formData.append('input',             input);
   formData.append('output',            output);
@@ -252,7 +261,8 @@ async function viewProblem(id) {
     document.getElementById('view-prob-title').textContent = p.title;
     document.getElementById('view-prob-body').innerHTML = `
       <div class="mb-3">
-        <span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'} me-2">${escHtml(p.category)}</span>
+        ${p.category ? `<span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'} me-2">${escHtml(p.category)}</span>` : ''}
+        ${p.difficulty ? `<span class="badge ${DIFFICULTY_BADGE[p.difficulty] || 'bg-secondary'} me-2">${escHtml(p.difficulty)}</span>` : ''}
         ${p.solution_language ? `<span class="badge bg-secondary">${LANG_ICON[p.solution_language] || ''} ${escHtml(p.solution_language)}</span>` : ''}
       </div>
       <div class="mb-4">

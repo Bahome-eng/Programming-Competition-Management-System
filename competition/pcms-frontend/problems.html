@@ -51,12 +51,7 @@
           <span class="input-group-text"><i class="bi bi-search"></i></span>
           <input type="text" id="search-input" class="form-control" placeholder="Search problems…"/>
         </div>
-        <select id="filter-category" class="form-select" style="max-width:180px;">
-          <option value="">All Categories</option>
-          <option value="Practice">Practice</option>
-          <option value="Novice">Novice</option>
-          <option value="Advanced">Advanced</option>
-        </select>
+        <input type="text" id="filter-category" class="form-control" style="max-width:180px;" placeholder="Filter by category…"/>
         <button class="btn btn-primary ms-auto" id="btn-add-problem" data-bs-toggle="modal" data-bs-target="#problemModal" onclick="openProblemModal()">
           <i class="bi bi-plus-lg me-1"></i> Add Problem
         </button>
@@ -73,13 +68,14 @@
                   <th>#</th>
                   <th>Title</th>
                   <th>Category</th>
+                  <th>Difficulty</th>
                   <th>Solution Language</th>
                   <th>Added By</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="problems-body">
-                <tr><td colspan="6" class="text-center text-muted py-5">Loading…</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-5">Loading…</td></tr>
               </tbody>
             </table>
           </div>
@@ -101,17 +97,21 @@
         <form id="problem-form" novalidate>
           <input type="hidden" id="problem-id"/>
           <div class="row g-3">
-            <div class="col-md-8">
+            <div class="col-md-6">
               <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
               <input type="text" id="prob-title" class="form-control" required placeholder="e.g. Two-Sum Problem"/>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
               <label class="form-label fw-semibold">Category</label>
-              <select id="prob-category" class="form-select">
-                <option value="">— None (Draft) —</option>
-                <option value="Practice">Practice</option>
-                <option value="Novice">Novice</option>
-                <option value="Advanced">Advanced</option>
+              <input type="text" id="prob-category" class="form-control" placeholder="e.g. Graphs, Sorting…"/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Difficulty</label>
+              <select id="prob-difficulty" class="form-select">
+                <option value="">— Unset —</option>
+                <option value="practice">Practice</option>
+                <option value="novice">Novice</option>
+                <option value="expert">Expert</option>
               </select>
             </div>
             <div class="col-12">
