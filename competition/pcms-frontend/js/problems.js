@@ -81,28 +81,59 @@ async function initProblems() {
   await loadProblems();
   document.getElementById('search-input').addEventListener('input', renderTable);
   document.getElementById('filter-category').addEventListener('input', renderTable);
+  document.getElementById('filter-language').addEventListener('change', renderTable);
+  document.getElementById('filter-added-by').addEventListener('change', renderTable);
+  document.querySelectorAll('input[name="filter-diff"]').forEach(r =>
+    r.addEventListener('change', renderTable)
+  );
 }
 
 async function loadProblems() {
   try {
     allProblems = await Problems.list();
+    populateAddedByFilter();
     renderTable();
   } catch (err) {
     showAlert('problems-alert', 'danger', 'Failed to load problems: ' + err.message);
   }
 }
 
+function populateAddedByFilter() {
+  const sel = document.getElementById('filter-added-by');
+  const current = sel.value;
+  const names = [...new Set(allProblems.map(p => p.added_by).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All Contributors</option>' +
+    names.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+  if (names.includes(current)) sel.value = current;
+}
+
+function clearFilters() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-category').value = '';
+  document.getElementById('filter-language').value = '';
+  document.getElementById('filter-added-by').value = '';
+  const allRadio = document.getElementById('diff-all');
+  if (allRadio) allRadio.checked = true;
+  renderTable();
+}
+
 // ── RENDER TABLE ──────────────────────────────────────────────
 function renderTable() {
-  const q        = document.getElementById('search-input').value.toLowerCase();
-  const category = document.getElementById('filter-category').value.toLowerCase();
-  const tbody    = document.getElementById('problems-body');
-  const session  = getSession();
+  const q          = document.getElementById('search-input').value.toLowerCase();
+  const category   = document.getElementById('filter-category').value.toLowerCase();
+  const language   = document.getElementById('filter-language').value;
+  const addedBy    = document.getElementById('filter-added-by').value;
+  const difficulty = document.querySelector('input[name="filter-diff"]:checked')?.value || '';
+  const tbody      = document.getElementById('problems-body');
+  const session    = getSession();
 
   const filtered = allProblems.filter(p => {
     const matchQ = !q || p.title.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
     const matchC = !category || (p.category || '').toLowerCase().includes(category);
-    return matchQ && matchC;
+    const matchD = !difficulty || p.difficulty === difficulty;
+    const matchL = !language || p.solution_language === language;
+    const matchA = !addedBy || p.added_by === addedBy;
+    return matchQ && matchC && matchD && matchL && matchA;
   });
 
   if (!filtered.length) {

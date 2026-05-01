@@ -46,15 +46,48 @@
     </header>
 
     <main>
-      <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
-        <div class="input-group" style="max-width:280px;">
-          <span class="input-group-text"><i class="bi bi-search"></i></span>
-          <input type="text" id="search-input" class="form-control" placeholder="Search problems…"/>
+      <div class="mb-4">
+        <!-- Search + Add -->
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          <div class="input-group" style="max-width:280px;">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" id="search-input" class="form-control" placeholder="Search problems…"/>
+          </div>
+          <button class="btn btn-primary ms-auto" id="btn-add-problem" data-bs-toggle="modal" data-bs-target="#problemModal" onclick="openProblemModal()">
+            <i class="bi bi-plus-lg me-1"></i> Add Problem
+          </button>
         </div>
-        <input type="text" id="filter-category" class="form-control" style="max-width:180px;" placeholder="Filter by category…"/>
-        <button class="btn btn-primary ms-auto" id="btn-add-problem" data-bs-toggle="modal" data-bs-target="#problemModal" onclick="openProblemModal()">
-          <i class="bi bi-plus-lg me-1"></i> Add Problem
-        </button>
+        <!-- Filters -->
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <!-- Difficulty (primary) -->
+          <div class="btn-group btn-group-sm" role="group" aria-label="Filter by difficulty">
+            <input type="radio" class="btn-check" name="filter-diff" id="diff-all" value="" checked/>
+            <label class="btn btn-outline-secondary" for="diff-all">All</label>
+            <input type="radio" class="btn-check" name="filter-diff" id="diff-practice" value="practice"/>
+            <label class="btn btn-outline-success" for="diff-practice">Practice</label>
+            <input type="radio" class="btn-check" name="filter-diff" id="diff-novice" value="novice"/>
+            <label class="btn btn-outline-warning" for="diff-novice">Novice</label>
+            <input type="radio" class="btn-check" name="filter-diff" id="diff-expert" value="expert"/>
+            <label class="btn btn-outline-danger" for="diff-expert">Expert</label>
+          </div>
+          <!-- Language -->
+          <select id="filter-language" class="form-select form-select-sm" style="max-width:150px;">
+            <option value="">All Languages</option>
+            <option value="Java">☕ Java</option>
+            <option value="C++">⚡ C++</option>
+            <option value="Python">🐍 Python</option>
+          </select>
+          <!-- Added By -->
+          <select id="filter-added-by" class="form-select form-select-sm" style="max-width:170px;">
+            <option value="">All Contributors</option>
+          </select>
+          <!-- Category -->
+          <input type="text" id="filter-category" class="form-control form-control-sm" style="max-width:160px;" placeholder="Category…"/>
+          <!-- Clear -->
+          <button class="btn btn-sm btn-outline-secondary" onclick="clearFilters()">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
       </div>
 
       <div id="problems-alert" class="alert d-none mb-3"></div>
