@@ -112,6 +112,28 @@
         <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
+        <!-- Division tabs -->
+        <ul class="nav nav-tabs mb-3" id="picker-tabs">
+          <li class="nav-item">
+            <button class="nav-link active" data-tab="practice" onclick="switchPickerTab('practice')">
+              <i class="bi bi-star me-1"></i>Practice
+              <span class="badge bg-success ms-1" id="tab-count-practice">0</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-tab="novice" onclick="switchPickerTab('novice')">
+              <i class="bi bi-person-arms-up me-1"></i>Novice
+              <span class="badge bg-primary ms-1" id="tab-count-novice">0</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-tab="advanced" onclick="switchPickerTab('advanced')">
+              <i class="bi bi-lightning me-1"></i>Advanced
+              <span class="badge bg-danger ms-1" id="tab-count-advanced">0</span>
+            </button>
+          </li>
+        </ul>
+
         <!-- Filter bar -->
         <div class="row g-2 mb-3">
           <div class="col-md-5">
@@ -131,8 +153,8 @@
           <div class="col-md-3">
             <select id="picker-filter-status" class="form-select">
               <option value="">All (In &amp; Out)</option>
-              <option value="in">In Competition</option>
-              <option value="out">Not in Competition</option>
+              <option value="in">In This Tab</option>
+              <option value="out">Not in This Tab</option>
             </select>
           </div>
         </div>

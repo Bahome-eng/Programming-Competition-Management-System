@@ -5,8 +5,17 @@ let deletingCompId  = null;
 let viewingComp     = null;
 
 let pickerCompId       = null;
-let pickerSelectedIds  = new Set();
+let pickerPracticeIds  = new Set();
+let pickerNoviceIds    = new Set();
+let pickerAdvancedIds  = new Set();
+let pickerActiveTab    = 'practice';
 let pickerFilteredList = [];
+
+function getActiveTabSet() {
+  if (pickerActiveTab === 'novice')   return pickerNoviceIds;
+  if (pickerActiveTab === 'advanced') return pickerAdvancedIds;
+  return pickerPracticeIds;
+}
 
 async function initCompetitions() {
   const session = getSession();
@@ -140,20 +149,33 @@ async function openProblemPicker(compId) {
     showAlert('competitions-alert', 'danger', 'Could not load competition: ' + err.message);
     return;
   }
-  pickerSelectedIds = new Set((comp.problems || []).map(p => p.id));
+  pickerPracticeIds = new Set((comp.practice_problems || []).map(p => p.id));
+  pickerNoviceIds   = new Set((comp.novice_problems   || []).map(p => p.id));
+  pickerAdvancedIds = new Set((comp.advanced_problems || []).map(p => p.id));
   document.getElementById('picker-comp-label').textContent = comp.name || `${comp.year} Competition`;
+  document.getElementById('picker-filter-difficulty').value = '';
+  document.getElementById('picker-filter-status').value = '';
+  switchPickerTab('practice');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('problemPickerModal')).show();
+}
+
+function switchPickerTab(tab) {
+  pickerActiveTab = tab;
+  document.querySelectorAll('#picker-tabs .nav-link').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
   document.getElementById('picker-search').value = '';
   document.getElementById('picker-filter-difficulty').value = '';
   document.getElementById('picker-filter-status').value = '';
   renderPickerList();
-  bootstrap.Modal.getOrCreateInstance(document.getElementById('problemPickerModal')).show();
 }
 
 function renderPickerList() {
-  const q         = (document.getElementById('picker-search').value || '').toLowerCase();
-  const difficulty = document.getElementById('picker-filter-difficulty').value;
-  const inOut     = document.getElementById('picker-filter-status').value;
-  const list      = document.getElementById('picker-list');
+  const q           = (document.getElementById('picker-search').value || '').toLowerCase();
+  const difficulty  = document.getElementById('picker-filter-difficulty').value;
+  const inOut       = document.getElementById('picker-filter-status').value;
+  const selectedIds = getActiveTabSet();
+  const list        = document.getElementById('picker-list');
   if (!allProblems.length) {
     list.innerHTML = '<div class="text-center text-muted py-5">No problems exist yet. Add some on the Problems page first.</div>';
     document.getElementById('picker-count').textContent = '';
@@ -163,7 +185,7 @@ function renderPickerList() {
   const filtered = allProblems.filter(p => {
     if (q && !(p.title || '').toLowerCase().includes(q)) return false;
     if (difficulty && p.difficulty !== difficulty) return false;
-    const isIn = pickerSelectedIds.has(p.id);
+    const isIn = selectedIds.has(p.id);
     if (inOut === 'in'  && !isIn) return false;
     if (inOut === 'out' &&  isIn) return false;
     return true;
@@ -171,11 +193,11 @@ function renderPickerList() {
   pickerFilteredList = filtered;
   const DIFFBADGE = { practice: 'bg-success', novice: 'bg-warning text-dark', expert: 'bg-danger' };
   if (!filtered.length) {
-    list.innerHTML = '<div class="text-center text-muted py-4">No problems match these filters.</div>';
+    list.innerHTML = '<div class="text-center text-muted py-4">No problems match.</div>';
   } else {
     list.innerHTML = filtered.map(p => `
       <label class="d-flex align-items-center gap-3 p-2 mb-1 rounded problem-assign-box" style="cursor:pointer;">
-        <input type="checkbox" class="form-check-input picker-chk m-0" data-id="${p.id}" ${pickerSelectedIds.has(p.id) ? 'checked' : ''} onchange="togglePickerItem(${p.id}, this.checked)"/>
+        <input type="checkbox" class="form-check-input picker-chk m-0" data-id="${p.id}" ${selectedIds.has(p.id) ? 'checked' : ''} onchange="togglePickerItem(${p.id}, this.checked)"/>
         <div class="flex-grow-1">
           <div class="fw-semibold">${escHtml(p.title)}</div>
           ${p.description ? `<div class="small text-muted">${escHtml((p.description || '').substring(0, 90))}${(p.description || '').length > 90 ? '...' : ''}</div>` : ''}
@@ -183,32 +205,36 @@ function renderPickerList() {
         ${p.difficulty ? `<span class="badge ${DIFFBADGE[p.difficulty] || 'bg-secondary'}">${escHtml(p.difficulty)}</span>` : '<span class="badge bg-secondary">—</span>'}
       </label>`).join('');
   }
-  document.getElementById('picker-count').textContent = `Showing ${filtered.length} of ${allProblems.length} problems - ${pickerSelectedIds.size} selected`;
+  updatePickerCounts();
+}
+
+function updatePickerCounts() {
+  const selectedIds = getActiveTabSet();
+  document.getElementById('picker-count').textContent =
+    `Showing ${pickerFilteredList.length} of ${allProblems.length} problems — ${selectedIds.size} selected in this tab`;
+  document.getElementById('tab-count-practice').textContent = pickerPracticeIds.size;
+  document.getElementById('tab-count-novice').textContent   = pickerNoviceIds.size;
+  document.getElementById('tab-count-advanced').textContent = pickerAdvancedIds.size;
 }
 
 function togglePickerItem(id, checked) {
-  if (checked) pickerSelectedIds.add(id);
-  else         pickerSelectedIds.delete(id);
-  const countEl = document.getElementById('picker-count');
-  if (countEl) {
-    countEl.textContent = `Showing ${pickerFilteredList.length} of ${allProblems.length} problems - ${pickerSelectedIds.size} selected`;
-  }
+  const selectedIds = getActiveTabSet();
+  if (checked) selectedIds.add(id);
+  else         selectedIds.delete(id);
+  updatePickerCounts();
 }
 
 function pickerBulk(select) {
+  const selectedIds = getActiveTabSet();
   pickerFilteredList.forEach(p => {
-    if (select) pickerSelectedIds.add(p.id);
-    else        pickerSelectedIds.delete(p.id);
+    if (select) selectedIds.add(p.id);
+    else        selectedIds.delete(p.id);
   });
   renderPickerList();
 }
 
 async function applyProblemPicker() {
   if (pickerCompId == null) return;
-  const selected = allProblems.filter(p => pickerSelectedIds.has(p.id));
-  const novice_problem_ids   = selected.filter(p => p.difficulty === 'novice').map(p => p.id);
-  const advanced_problem_ids = selected.filter(p => p.difficulty === 'expert').map(p => p.id);
-  const practice_problem_ids = selected.filter(p => p.difficulty === 'practice' || !p.difficulty).map(p => p.id);
   const spinner = document.getElementById('picker-save-spinner');
   spinner.classList.remove('d-none');
   try {
@@ -216,9 +242,9 @@ async function applyProblemPicker() {
     await Competitions.update(pickerCompId, {
       year:   existing.year,
       status: existing.status,
-      novice_problem_ids,
-      advanced_problem_ids,
-      practice_problem_ids,
+      practice_problem_ids: [...pickerPracticeIds],
+      novice_problem_ids:   [...pickerNoviceIds],
+      advanced_problem_ids: [...pickerAdvancedIds],
     });
     bootstrap.Modal.getInstance(document.getElementById('problemPickerModal')).hide();
     showAlert('competitions-alert', 'success', 'Problem assignments saved.');
@@ -235,9 +261,9 @@ async function viewCompetition(id) {
     viewingComp = await Competitions.get(id);
     const c = viewingComp;
     document.getElementById('view-comp-title').textContent = c.name || `${c.year} Competition`;
-    const practice = (c.problems || []).filter(p => p.difficulty === 'practice' || !p.difficulty);
-    const novice   = (c.problems || []).filter(p => p.difficulty === 'novice');
-    const advanced = (c.problems || []).filter(p => p.difficulty === 'expert');
+    const practice = c.practice_problems || [];
+    const novice   = c.novice_problems   || [];
+    const advanced = c.advanced_problems || [];
     const DIFFBADGE = { practice: 'bg-success', novice: 'bg-warning text-dark', expert: 'bg-danger' };
     const renderList = (problems) => problems.length
       ? problems.map((p, i) => `<div class="border rounded p-3 mb-2" style="border-color:var(--border)!important;"><div class="d-flex justify-content-between align-items-center"><strong>${i + 1}. ${escHtml(p.title)}</strong>${p.difficulty ? `<span class="badge ${DIFFBADGE[p.difficulty] || 'bg-secondary'}">${escHtml(p.difficulty)}</span>` : ''}</div>${p.description ? `<div class="text-muted small mt-1">${escHtml(p.description.substring(0, 150))}...</div>` : ''}</div>`).join('')
@@ -272,8 +298,8 @@ function editCompetitionFromView() {
 function printCompetition(division) {
   if (!viewingComp) return;
   const c = viewingComp;
-  const diffMap = { Practice: 'practice', Novice: 'novice', Advanced: 'expert' };
-  const problems = (c.problems || []).filter(p => p.difficulty === diffMap[division]);
+  const divMap = { Practice: c.practice_problems, Novice: c.novice_problems, Advanced: c.advanced_problems };
+  const problems = divMap[division] || [];
   const compTitle = c.name || `${c.year} Competition`;
   const win = window.open('', '_blank');
   win.document.write(`<!DOCTYPE html><html><head><title>${escHtml(compTitle)} – ${division}</title><style>body{font-family:Arial,sans-serif;margin:40px;}h1{text-align:center;}.problem{page-break-after:always;padding:20px 0;}.label{font-size:0.75rem;text-transform:uppercase;color:#666;font-weight:600;margin-top:16px;}pre{background:#f5f5f5;padding:12px;border-radius:4px;white-space:pre-wrap;}</style></head><body><h1>${escHtml(compTitle)} – ${division}</h1>`);

@@ -120,7 +120,9 @@ class ProblemSerializer(serializers.ModelSerializer):
 
 # ---------- Competition Serializer ----------
 class CompetitionSerializer(serializers.ModelSerializer):
-    problems = ProblemSerializer(many=True, read_only=True)
+    practice_problems = ProblemSerializer(many=True, read_only=True)
+    novice_problems   = ProblemSerializer(many=True, read_only=True)
+    advanced_problems = ProblemSerializer(many=True, read_only=True)
 
     # Write-only: frontend sends separate lists for each division
     novice_problem_ids   = serializers.ListField(
@@ -142,29 +144,29 @@ class CompetitionSerializer(serializers.ModelSerializer):
         model  = Competition
         fields = [
             'id', 'name', 'year', 'status',
-            'problems',
+            'practice_problems', 'novice_problems', 'advanced_problems',
             'novice_problem_ids', 'advanced_problem_ids', 'practice_problem_ids',
             'novice_count', 'advanced_count', 'practice_count',
         ]
 
     def get_novice_count(self, obj):
-        return obj.problems.filter(difficulty='novice').count()
+        return obj.novice_problems.count()
 
     def get_advanced_count(self, obj):
-        return obj.problems.filter(difficulty='expert').count()
+        return obj.advanced_problems.count()
 
     def get_practice_count(self, obj):
-        return obj.problems.filter(difficulty='practice').count()
+        return obj.practice_problems.count()
 
     def _set_problems(self, instance, novice_ids, advanced_ids, practice_ids):
-        all_ids = list(set(novice_ids + advanced_ids + practice_ids))
-        instance.problems.set(Problem.objects.filter(pk__in=all_ids))
+        instance.practice_problems.set(Problem.objects.filter(pk__in=practice_ids))
+        instance.novice_problems.set(Problem.objects.filter(pk__in=novice_ids))
+        instance.advanced_problems.set(Problem.objects.filter(pk__in=advanced_ids))
 
     def create(self, validated_data):
         novice_ids   = validated_data.pop('novice_problem_ids', [])
         advanced_ids = validated_data.pop('advanced_problem_ids', [])
         practice_ids = validated_data.pop('practice_problem_ids', [])
-        # Auto-generate name if not provided
         if not validated_data.get('name'):
             validated_data['name'] = f"{validated_data.get('year', '')} Competition"
         comp = Competition.objects.create(**validated_data)

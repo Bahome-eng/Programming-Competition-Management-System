@@ -34,7 +34,9 @@ class Competition(models.Model):
     name     = models.CharField(max_length=200, blank=True)
     year     = models.IntegerField(default=2026)
     status   = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Draft")
-    problems = models.ManyToManyField(Problem, blank=True)
+    practice_problems = models.ManyToManyField(Problem, blank=True, related_name='competition_practice_set')
+    novice_problems   = models.ManyToManyField(Problem, blank=True, related_name='competition_novice_set')
+    advanced_problems = models.ManyToManyField(Problem, blank=True, related_name='competition_advanced_set')
 
     def __str__(self):
         return f"{self.name} ({self.year})"
