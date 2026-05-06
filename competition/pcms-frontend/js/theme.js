@@ -1,14 +1,4 @@
-/**
- * theme.js — Light/dark mode toggle.
- *
- * Applied to <html data-theme="...">. Defaults to the user's OS preference
- * on first visit, then persists their choice in localStorage under
- * "pcms_theme". Page templates include a button with id="theme-toggle";
- * clicking it flips between the two modes.
- *
- * This file is loaded *very* early (before the body renders) to avoid a
- * flash of unstyled / wrong-theme content.
- */
+// theme.js - light/dark mode toggle. Loaded early to avoid flash of wrong theme.
 
 (function applyInitialTheme() {
   const saved = localStorage.getItem('pcms_theme');
@@ -36,7 +26,7 @@ function updateThemeToggleIcon() {
   const theme = document.documentElement.getAttribute('data-theme') || 'light';
   const icon = btn.querySelector('i');
   if (!icon) return;
-  // Show the icon for the theme you'll switch TO
+  // Show the icon for the theme you'll switch to
   icon.className = theme === 'light' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
   btn.setAttribute('title', theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
   btn.setAttribute('aria-label', theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode');

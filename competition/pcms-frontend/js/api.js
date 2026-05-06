@@ -1,11 +1,40 @@
-/**
- * api.js
- * Centralised API wrapper. All calls to the backend go through here.
- *
- * To point at a different backend, change API_BASE below.
- */
+// api.js - centralised API wrapper. Change API_BASE to point at a different backend.
 
 const API_BASE = 'http://127.0.0.1:8000/api';
+
+// Cacheing introduced
+const CACHE_TTL = 5 * 60 * 1000;
+
+const cache = {
+  get(key) {
+    try {
+      const raw = sessionStorage.getItem(`pcms_cache_${key}`);
+      if (!raw) return null;
+      const { data, ts } = JSON.parse(raw);
+      if (Date.now() - ts > CACHE_TTL) {
+        sessionStorage.removeItem(`pcms_cache_${key}`);
+        return null;
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  },
+  set(key, data) {
+    try {
+      sessionStorage.setItem(`pcms_cache_${key}`, JSON.stringify({ data, ts: Date.now() }));
+    } catch {}
+  },
+  // Remove all entries whose key starts with the given prefix
+  invalidate(prefix) {
+    const toRemove = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(`pcms_cache_${prefix}`)) toRemove.push(k);
+    }
+    toRemove.forEach(k => sessionStorage.removeItem(k));
+  },
+};
 
 function getCookie(name) {
   const value = `; ${document.cookie}`;
@@ -45,52 +74,84 @@ async function apiFetch(method, path, body = null, isFormData = false) {
   return data;
 }
 
-// ── AUTH ──────────────────────────────────────────────────────
+// Auth
 const Auth = {
   async login(username, password) {
     return apiFetch('POST', '/auth/login', { username, password });
   },
 };
 
-// ── PROBLEMS ──────────────────────────────────────────────────
+// Problems
 const Problems = {
   async list() {
-    return apiFetch('GET', '/problems/');
+    const hit = cache.get('problems_list');
+    if (hit) return hit;
+    const data = await apiFetch('GET', '/problems/');
+    cache.set('problems_list', data);
+    return data;
   },
   async get(id) {
-    return apiFetch('GET', `/problems/${id}/`);
+    const hit = cache.get(`problems_${id}`);
+    if (hit) return hit;
+    const data = await apiFetch('GET', `/problems/${id}/`);
+    cache.set(`problems_${id}`, data);
+    return data;
   },
   async create(formData) {
-    return apiFetch('POST', '/problems/', formData, true);
+    const data = await apiFetch('POST', '/problems/', formData, true);
+    cache.invalidate('problems');
+    cache.invalidate('stats');
+    return data;
   },
   async update(id, formData) {
-    return apiFetch('PUT', `/problems/${id}/`, formData, true);
+    const data = await apiFetch('PUT', `/problems/${id}/`, formData, true);
+    cache.invalidate('problems');
+    return data;
   },
   async remove(id) {
-    return apiFetch('DELETE', `/problems/${id}/`);
+    const data = await apiFetch('DELETE', `/problems/${id}/`);
+    cache.invalidate('problems');
+    cache.invalidate('stats');
+    return data;
   },
 };
 
-// ── COMPETITIONS ──────────────────────────────────────────────
+// Competitions
 const Competitions = {
   async list() {
-    return apiFetch('GET', '/competitions/');
+    const hit = cache.get('competitions_list');
+    if (hit) return hit;
+    const data = await apiFetch('GET', '/competitions/');
+    cache.set('competitions_list', data);
+    return data;
   },
   async get(id) {
-    return apiFetch('GET', `/competitions/${id}/`);
+    const hit = cache.get(`competitions_${id}`);
+    if (hit) return hit;
+    const data = await apiFetch('GET', `/competitions/${id}/`);
+    cache.set(`competitions_${id}`, data);
+    return data;
   },
   async create(data) {
-    return apiFetch('POST', '/competitions/', data);
+    const result = await apiFetch('POST', '/competitions/', data);
+    cache.invalidate('competitions');
+    cache.invalidate('stats');
+    return result;
   },
   async update(id, data) {
-    return apiFetch('PUT', `/competitions/${id}/`, data);
+    const result = await apiFetch('PUT', `/competitions/${id}/`, data);
+    cache.invalidate('competitions');
+    return result;
   },
   async remove(id) {
-    return apiFetch('DELETE', `/competitions/${id}/`);
+    const result = await apiFetch('DELETE', `/competitions/${id}/`);
+    cache.invalidate('competitions');
+    cache.invalidate('stats');
+    return result;
   },
 };
 
-// ── USERS (admin only) ────────────────────────────────────────
+// Users (admin only) - not cached; user list is admin-only and changes infrequently
 const Users = {
   async list() {
     return apiFetch('GET', '/users/');
@@ -106,15 +167,44 @@ const Users = {
   },
 };
 
-// ── ME (own profile) ──────────────────────────────────────────
+// Me (own profile)
 const Me = {
   async get()         { return apiFetch('GET',   '/me'); },
   async update(data)  { return apiFetch('PATCH', '/me', data); },
 };
 
-// ── STATS (dashboard) ─────────────────────────────────────────
+// Stats (dashboard)
 const Stats = {
   async get() {
-    return apiFetch('GET', '/stats');
+    const hit = cache.get('stats');
+    if (hit) return hit;
+    const data = await apiFetch('GET', '/stats');
+    cache.set('stats', data);
+    return data;
   },
 };
+
+// Prefetch all cacheable endpoints 
+function prefetchAll() {
+  Promise.allSettled([Problems.list(), Competitions.list(), Stats.get()]);
+}
+
+// Hover-based prefetch
+function _setupHoverPrefetch() {
+  const targets = {
+    'index.html':        () => Promise.allSettled([Stats.get(), Problems.list(), Competitions.list()]),
+    'problems.html':     () => Problems.list(),
+    'competitions.html': () => Promise.allSettled([Competitions.list(), Problems.list()]),
+  };
+  document.querySelectorAll('#sidebar a[href]').forEach(link => {
+    const fn = targets[link.getAttribute('href')];
+    if (!fn) return;
+    link.addEventListener('mouseenter', () => fn().catch(() => {}));
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _setupHoverPrefetch);
+} else {
+  _setupHoverPrefetch();
+}

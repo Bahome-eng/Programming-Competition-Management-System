@@ -1,7 +1,4 @@
-/**
- * auth.js – session, route protection, and profile modal.
- * Session: { username, role: "admin"|"manager"|"contributor", token }
- */
+// auth.js - session, route protection, and profile modal.
 
 const SESSION_KEY = 'pcms_session';
 
@@ -42,7 +39,7 @@ function renderAuthUI(session) {
   if (navUsers && session.role !== 'admin') navUsers.style.display = 'none';
 }
 
-// ── Profile modal ────────────────────────────────────────────────
+// Profile modal
 
 let _verifiedPw = null;
 
@@ -155,7 +152,7 @@ function toggleEye(inputId, btn) {
   }
 }
 
-// ── Helpers ──────────────────────────────────────────────────────
+// Helpers
 
 function roleBadgeClass(role) {
   return { admin: 'badge-admin', manager: 'badge-manager', contributor: 'badge-contrib' }[role] || 'bg-secondary';

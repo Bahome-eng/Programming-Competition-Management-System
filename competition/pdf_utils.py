@@ -14,7 +14,7 @@ def generate_competition_pdf(competition, division_filter=None):
     width, height = letter
     y = height - 50
 
-    # ===== TITLE =====
+    # Tittle
     p.setFont("Helvetica-Bold", 18)
     p.drawCentredString(width / 2, y, f"{competition.name}")
     y -= 40
@@ -25,7 +25,7 @@ def generate_competition_pdf(competition, division_filter=None):
     p.line(50, y, width - 50, y)
     y -= 30
 
-    # ===== SORT PROBLEMS BY CATEGORY =====
+    # Sort problems by catagory
     problems = competition.problems.all()
     novice   = [pr for pr in problems if pr.category == 'Novice']
     advanced = [pr for pr in problems if pr.category == 'Advanced']
@@ -33,7 +33,7 @@ def generate_competition_pdf(competition, division_filter=None):
 
     problem_counter = 1
 
-    # ===== FUNCTION TO DRAW PROBLEM =====
+    # Func that draws problems
     def draw_problem(problem, y, counter):
         p.setFont("Helvetica-Bold", 14)
         p.drawString(50, y, f"Problem {counter}: {problem.title}")

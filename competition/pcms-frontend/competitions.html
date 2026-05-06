@@ -136,13 +136,13 @@
 
         <!-- Filter bar -->
         <div class="row g-2 mb-3">
-          <div class="col-md-5">
+          <div class="col-md-4">
             <div class="input-group">
               <span class="input-group-text"><i class="bi bi-search"></i></span>
               <input type="text" id="picker-search" class="form-control" placeholder="Search by title…"/>
             </div>
           </div>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <select id="picker-filter-difficulty" class="form-select">
               <option value="">All Difficulties</option>
               <option value="practice">Practice</option>
@@ -151,10 +151,25 @@
             </select>
           </div>
           <div class="col-md-3">
+            <select id="picker-filter-category" class="form-select">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+          <div class="col-md-2">
             <select id="picker-filter-status" class="form-select">
-              <option value="">All (In &amp; Out)</option>
-              <option value="in">In This Tab</option>
-              <option value="out">Not in This Tab</option>
+              <option value="">All</option>
+              <option value="in">In Tab</option>
+              <option value="out">Not in Tab</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <select id="picker-sort" class="form-select form-select-sm">
+              <option value="az">Title A → Z</option>
+              <option value="za">Title Z → A</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
             </select>
           </div>
         </div>

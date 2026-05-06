@@ -27,10 +27,15 @@ async function initCompetitions() {
   await Promise.all([loadCompetitions(), loadAllProblems()]);
   const search = document.getElementById('picker-search');
   const fdiff  = document.getElementById('picker-filter-difficulty');
+  const fcat   = document.getElementById('picker-filter-category');
   const fstat  = document.getElementById('picker-filter-status');
+  const fsort  = document.getElementById('picker-sort');
   if (search) search.addEventListener('input',  renderPickerList);
   if (fdiff)  fdiff.addEventListener('change',  renderPickerList);
+  if (fcat)   fcat.addEventListener('change',   renderPickerList);
   if (fstat)  fstat.addEventListener('change',  renderPickerList);
+  if (fsort)  fsort.addEventListener('change',  renderPickerList);
+  prefetchAll();
 }
 
 async function loadCompetitions() {
@@ -49,6 +54,14 @@ async function loadAllProblems() {
     allProblems = [];
     showAlert('competitions-alert', 'danger', 'Could not load problems list: ' + err.message);
   }
+}
+
+function populatePickerCategoryFilter() {
+  const sel = document.getElementById('picker-filter-category');
+  if (!sel) return;
+  const categories = [...new Set(allProblems.map(p => p.category).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All Categories</option>' +
+    categories.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
 }
 
 function renderCompetitionGrid() {
@@ -155,6 +168,7 @@ async function openProblemPicker(compId) {
   document.getElementById('picker-comp-label').textContent = comp.name || `${comp.year} Competition`;
   document.getElementById('picker-filter-difficulty').value = '';
   document.getElementById('picker-filter-status').value = '';
+  populatePickerCategoryFilter();
   switchPickerTab('practice');
   bootstrap.Modal.getOrCreateInstance(document.getElementById('problemPickerModal')).show();
 }
@@ -166,13 +180,16 @@ function switchPickerTab(tab) {
   });
   document.getElementById('picker-search').value = '';
   document.getElementById('picker-filter-difficulty').value = '';
+  document.getElementById('picker-filter-category').value = '';
   document.getElementById('picker-filter-status').value = '';
+  document.getElementById('picker-sort').value = 'az';
   renderPickerList();
 }
 
 function renderPickerList() {
   const q           = (document.getElementById('picker-search').value || '').toLowerCase();
   const difficulty  = document.getElementById('picker-filter-difficulty').value;
+  const category    = document.getElementById('picker-filter-category').value;
   const inOut       = document.getElementById('picker-filter-status').value;
   const selectedIds = getActiveTabSet();
   const list        = document.getElementById('picker-list');
@@ -182,14 +199,25 @@ function renderPickerList() {
     pickerFilteredList = [];
     return;
   }
+  const sort = document.getElementById('picker-sort').value;
+
   const filtered = allProblems.filter(p => {
     if (q && !(p.title || '').toLowerCase().includes(q)) return false;
     if (difficulty && p.difficulty !== difficulty) return false;
+    if (category && p.category !== category) return false;
     const isIn = selectedIds.has(p.id);
     if (inOut === 'in'  && !isIn) return false;
     if (inOut === 'out' &&  isIn) return false;
     return true;
   });
+
+  filtered.sort((a, b) => {
+    if (sort === 'za')     return (b.title || '').localeCompare(a.title || '');
+    if (sort === 'newest') return b.id - a.id;
+    if (sort === 'oldest') return a.id - b.id;
+    return (a.title || '').localeCompare(b.title || ''); // default: az
+  });
+
   pickerFilteredList = filtered;
   const DIFFBADGE = { practice: 'bg-success', novice: 'bg-warning text-dark', expert: 'bg-danger' };
   if (!filtered.length) {

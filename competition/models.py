@@ -2,7 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
-# ---------- Problem ----------
+# Problem
 class Problem(models.Model):
     DIFFICULTY_CHOICES = [
         ("practice", "Practice"),
@@ -10,10 +10,10 @@ class Problem(models.Model):
         ("expert",   "Expert"),
     ]
 
-    title             = models.CharField(max_length=200)
+    title             = models.CharField(max_length=200, db_index=True)
     description       = models.TextField()
-    difficulty        = models.CharField(max_length=20, choices=DIFFICULTY_CHOICES, blank=True)
-    category          = models.CharField(max_length=20, blank=True)
+    difficulty        = models.CharField(max_length=20, choices=DIFFICULTY_CHOICES, blank=True, db_index=True)
+    category          = models.CharField(max_length=20, blank=True, db_index=True)
     input_format      = models.TextField()
     output_format     = models.TextField()
     test_data         = models.TextField(blank=True)
@@ -27,12 +27,12 @@ class Problem(models.Model):
         return self.title
 
 
-# ---------- Competition ----------
+# Competition
 class Competition(models.Model):
     STATUS_CHOICES = [("Draft", "Draft"), ("Published", "Published")]
 
     name     = models.CharField(max_length=200, blank=True)
-    year     = models.IntegerField(default=2026)
+    year     = models.IntegerField(default=2026, db_index=True)
     status   = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Draft")
     practice_problems = models.ManyToManyField(Problem, blank=True, related_name='competition_practice_set')
     novice_problems   = models.ManyToManyField(Problem, blank=True, related_name='competition_novice_set')
@@ -42,19 +42,17 @@ class Competition(models.Model):
         return f"{self.name} ({self.year})"
 
 
-# ---------- TestCase ----------
+# TestCase
 class TestCase(models.Model):
     """
     Sample input/expected-output pair displayed to students alongside the
     problem statement. These are purely for display — no auto-grading.
-    `is_sample` is kept for future-proofing (e.g. hidden judge cases) but
-    right now everything rendered is treated as a sample.
     """
     problem   = models.ForeignKey(Problem, on_delete=models.CASCADE, related_name="test_cases")
     input     = models.TextField(blank=True)
     expected  = models.TextField(blank=True)
     is_sample = models.BooleanField(default=True)
-    order     = models.PositiveIntegerField(default=0)
+    order     = models.PositiveIntegerField(default=0, db_index=True)
 
     class Meta:
         ordering = ['order', 'id']

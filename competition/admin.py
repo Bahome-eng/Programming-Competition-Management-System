@@ -5,14 +5,14 @@ from .models import Problem, Competition, TestCase
 from .pdf_utils import generate_competition_pdf
 
 
-# ---------- TestCase inline ----------
+# TestCase inline 
 class TestCaseInline(admin.TabularInline):
     model = TestCase
     extra = 1
     fields = ('order', 'input', 'expected', 'is_sample')
 
 
-# ---------- Problem Admin ----------
+# Problem Admin
 @admin.register(Problem)
 class ProblemAdmin(admin.ModelAdmin):
     list_display = ('title', 'category', 'difficulty')
@@ -21,7 +21,7 @@ class ProblemAdmin(admin.ModelAdmin):
     inlines = [TestCaseInline]
 
 
-# ---------- Competition Admin ----------
+# Competition Admin
 @admin.register(Competition)
 class CompetitionAdmin(admin.ModelAdmin):
     list_display = ('name', 'year', 'status')

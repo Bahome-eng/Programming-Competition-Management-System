@@ -82,7 +82,9 @@
             <option value="">All Contributors</option>
           </select>
           <!-- Category -->
-          <input type="text" id="filter-category" class="form-control form-control-sm" style="max-width:160px;" placeholder="Category…"/>
+          <select id="filter-category" class="form-select form-select-sm" style="max-width:160px;">
+            <option value="">All Categories</option>
+          </select>
           <!-- Clear -->
           <button class="btn btn-sm btn-outline-secondary" onclick="clearFilters()">
             <i class="bi bi-x-circle me-1"></i>Clear
@@ -136,7 +138,11 @@
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold">Category</label>
-              <input type="text" id="prob-category" class="form-control" placeholder="e.g. Graphs, Sorting…"/>
+              <select id="prob-category-select" class="form-select" onchange="onCategorySelectChange(this.value)">
+                <option value="">— No Category —</option>
+                <option value="__new__">＋ Add new category…</option>
+              </select>
+              <input type="text" id="prob-category-new" class="form-control mt-2 d-none" placeholder="Type new category name…"/>
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold">Difficulty</label>

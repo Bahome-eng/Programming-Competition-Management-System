@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from .models import Problem, Competition, Submission
 
 
-# ========== Problem API Tests ==========
+# Problem API test
 class ProblemAPITest(APITestCase):
 
     def setUp(self):
@@ -30,7 +30,6 @@ class ProblemAPITest(APITestCase):
             'competition:problem-detail', args=[self.problem.id]
         )
 
-        # Use serializer field names: 'input' / 'output' (not input_format / output_format)
         self.valid_data = {
             'title': 'Test Problem',
             'description': 'A valid description for testing purposes',
@@ -39,15 +38,15 @@ class ProblemAPITest(APITestCase):
             'output': 'A single integer',
         }
 
-    # ---- GET (list) ----
+    # get list of problems
 
     def test_list_problems(self):
-        """GET /api/problems/ should return 200 with a list of problems."""
+        """GET /api/problems/, this should return 200 with a list of problems."""
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertGreaterEqual(len(response.data), 1)
 
-    # ---- GET (retrieve) ----
+    # GET retrieve a single problem
 
     def test_retrieve_problem(self):
         """GET /api/problems/{id}/ should return 200 with the correct problem."""
@@ -55,7 +54,7 @@ class ProblemAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['title'], 'Sample Problem')
 
-    # ---- GET (filter) ----
+    # GET filter by difficulty
 
     def test_filter_by_difficulty(self):
         """GET /api/problems/?difficulty=Practice should return only matching problems."""
@@ -71,7 +70,7 @@ class ProblemAPITest(APITestCase):
         for item in response.data:
             self.assertEqual(item['difficulty'], 'Practice')
 
-    # ---- POST ----
+    # Post
 
     def test_create_problem_as_admin(self):
         """POST /api/problems/ as admin should return 201."""
@@ -92,7 +91,7 @@ class ProblemAPITest(APITestCase):
         response = self.client.post(self.list_url, self.valid_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    # ---- PUT ----
+    # Put 
 
     def test_update_problem_as_admin(self):
         """PUT /api/problems/{id}/ as admin should return 200 with updated data."""
@@ -103,7 +102,7 @@ class ProblemAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['title'], 'Updated Title')
 
-    # ---- DELETE ----
+    # delete
 
     def test_delete_problem_as_admin(self):
         """DELETE /api/problems/{id}/ as admin should return 204 and remove the problem."""
@@ -119,7 +118,7 @@ class ProblemAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-# ========== Competition API Tests ==========
+# Compitition API test
 class CompetitionAPITest(APITestCase):
 
     def setUp(self):
@@ -145,10 +144,10 @@ class CompetitionAPITest(APITestCase):
             'status': 'Draft',
         }
 
-    # ---- GET ----
+    # GET
 
     def test_list_competitions(self):
-        """GET /api/competitions/ should return 200."""
+        """GET /api/competitions/, should return 200."""
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -158,7 +157,7 @@ class CompetitionAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['name'], '2026 Competition')
 
-    # ---- POST ----
+    # POST
 
     def test_create_competition_as_admin(self):
         """POST /api/competitions/ as admin should return 201."""
@@ -173,7 +172,7 @@ class CompetitionAPITest(APITestCase):
         response = self.client.post(self.list_url, self.valid_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    # ---- PUT ----
+    # PUT
 
     def test_update_competition_as_admin(self):
         """PUT /api/competitions/{id}/ as admin should return 200."""
@@ -184,7 +183,7 @@ class CompetitionAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['name'], 'Updated Competition')
 
-    # ---- DELETE ----
+    # DELETE
 
     def test_delete_competition_as_admin(self):
         """DELETE /api/competitions/{id}/ as admin should return 204."""
@@ -200,7 +199,7 @@ class CompetitionAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-# ========== User API Tests ==========
+# User API test
 class UserAPITest(APITestCase):
 
     def setUp(self):
@@ -222,7 +221,7 @@ class UserAPITest(APITestCase):
             'role': 'contributor',
         }
 
-    # ---- GET ----
+    # GET
 
     def test_list_users_as_admin(self):
         """GET /api/users/ as admin should return 200."""
@@ -242,7 +241,7 @@ class UserAPITest(APITestCase):
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    # ---- POST ----
+    # POST
 
     def test_create_user_as_admin(self):
         """POST /api/users/ as admin should return 201."""
@@ -257,7 +256,7 @@ class UserAPITest(APITestCase):
         response = self.client.post(self.list_url, self.valid_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    # ---- DELETE ----
+    # DELETE
 
     def test_delete_user_as_admin(self):
         """DELETE /api/users/{id}/ as admin should return 204."""
@@ -273,7 +272,7 @@ class UserAPITest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-# ========== Auth Login Tests ==========
+# Auth login test
 class AuthLoginTest(APITestCase):
 
     def setUp(self):
@@ -304,7 +303,7 @@ class AuthLoginTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-# ========== Stats Tests ==========
+# Stats test
 class StatsAPITest(APITestCase):
 
     def setUp(self):

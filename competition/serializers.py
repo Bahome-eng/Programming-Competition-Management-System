@@ -7,14 +7,14 @@ from .models import Problem, Competition, TestCase
 DIFFICULTY_CHOICES = ['practice', 'novice', 'expert']
 
 
-# ---------- TestCase Serializer ----------
+# TestCase Serializer
 class TestCaseSerializer(serializers.ModelSerializer):
     class Meta:
         model  = TestCase
         fields = ['id', 'input', 'expected', 'is_sample', 'order']
 
 
-# ---------- Problem Serializer ----------
+# Problem Serializer
 class ProblemSerializer(serializers.ModelSerializer):
     id         = serializers.ReadOnlyField()
     added_by   = serializers.SerializerMethodField()
@@ -86,14 +86,16 @@ class ProblemSerializer(serializers.ModelSerializer):
         if test_cases_data is None:
             return
         instance.test_cases.all().delete()
-        for tc in test_cases_data:
-            TestCase.objects.create(
+        TestCase.objects.bulk_create([
+            TestCase(
                 problem=instance,
                 input=tc.get('input', ''),
                 expected=tc.get('expected', ''),
                 is_sample=tc.get('is_sample', True),
                 order=tc.get('order', 0),
             )
+            for tc in test_cases_data
+        ])
 
     def create(self, validated_data):
         test_cases_data = validated_data.pop('test_cases', None)
@@ -118,7 +120,7 @@ class ProblemSerializer(serializers.ModelSerializer):
         return value
 
 
-# ---------- Competition Serializer ----------
+# Competition Serializer
 class CompetitionSerializer(serializers.ModelSerializer):
     practice_problems = ProblemSerializer(many=True, read_only=True)
     novice_problems   = ProblemSerializer(many=True, read_only=True)
@@ -150,13 +152,13 @@ class CompetitionSerializer(serializers.ModelSerializer):
         ]
 
     def get_novice_count(self, obj):
-        return obj.novice_problems.count()
+        return len(obj.novice_problems.all())
 
     def get_advanced_count(self, obj):
-        return obj.advanced_problems.count()
+        return len(obj.advanced_problems.all())
 
     def get_practice_count(self, obj):
-        return obj.practice_problems.count()
+        return len(obj.practice_problems.all())
 
     def _set_problems(self, instance, novice_ids, advanced_ids, practice_ids):
         instance.practice_problems.set(Problem.objects.filter(pk__in=practice_ids))
@@ -192,7 +194,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
         return instance
 
 
-# ---------- User Serializer ----------
+# User Serializer
 class UserSerializer(serializers.ModelSerializer):
     role     = serializers.SerializerMethodField()
     school   = serializers.SerializerMethodField()

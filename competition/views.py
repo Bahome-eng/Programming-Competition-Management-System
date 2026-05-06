@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
+from django.db.models import Count, Max
 
 from rest_framework import viewsets, filters, permissions, status
 from rest_framework.decorators import api_view, permission_classes
@@ -19,7 +20,7 @@ from .utils import now_utc
 logger = logging.getLogger(__name__)
 
 
-# ── Auth Login ───────────────────────────────────────────────────
+# Auth Login
 @ensure_csrf_cookie
 @csrf_exempt
 @api_view(['POST'])
@@ -40,24 +41,28 @@ def auth_login(request):
     })
 
 
-# ── Stats ────────────────────────────────────────────────────────
+# Stats
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def stats(request):
-    """Dashboard stats. 'latest_year' is still returned for any consumer
-    that wants it, but the frontend dashboard no longer displays it."""
-    latest = Competition.objects.order_by('-year').first()
+    comp_agg = Competition.objects.aggregate(count=Count('id'), latest_year=Max('year'))
     return Response({
         'problems':     Problem.objects.count(),
-        'competitions': Competition.objects.count(),
+        'competitions': comp_agg['count'],
         'users':        User.objects.count() if request.user.is_staff else None,
-        'latest_year':  latest.year if latest else None,
+        'latest_year':  comp_agg['latest_year'],
     })
 
 
-# ── Problem ViewSet ──────────────────────────────────────────────
+# Problem ViewSet
 class ProblemViewSet(viewsets.ModelViewSet):
-    queryset = Problem.objects.all().order_by('title')
+    queryset = (
+        Problem.objects
+        .all()
+        .order_by('title')
+        .select_related('added_by')
+        .prefetch_related('test_cases')
+    )
     serializer_class = ProblemSerializer
     permission_classes = [IsAdminOrReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -78,21 +83,32 @@ class ProblemViewSet(viewsets.ModelViewSet):
         instance.delete()
 
 
-# ── Competition ViewSet ──────────────────────────────────────────
+# Competition ViewSet
 class CompetitionViewSet(viewsets.ModelViewSet):
-    queryset = Competition.objects.all()
+    queryset = (
+        Competition.objects
+        .all()
+        .prefetch_related(
+            'practice_problems__test_cases',
+            'practice_problems__added_by',
+            'novice_problems__test_cases',
+            'novice_problems__added_by',
+            'advanced_problems__test_cases',
+            'advanced_problems__added_by',
+        )
+    )
     serializer_class = CompetitionSerializer
     permission_classes = [IsAdminOrReadOnly]
 
 
-# ── User ViewSet ─────────────────────────────────────────────────
+# User ViewSet
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().order_by('username')
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAdminUser]
 
 
-# ── Me (own profile) ─────────────────────────────────────────────
+# Me (own profile)
 @api_view(['GET', 'PATCH'])
 @permission_classes([permissions.IsAuthenticated])
 def me(request):

@@ -1,9 +1,4 @@
-/**
- * users.js – User management page (admin only).
- *
- * Shows the total user count at the top (since the dashboard no longer
- * shows it as a stat card).
- */
+// users.js - user management page (admin only).
 
 let allUsers     = [];
 let editingUser  = null;
@@ -66,11 +61,6 @@ function renderUsersTable() {
   `).join('');
 }
 
-/**
- * Populate the user modal form. Showing the modal is the caller's job.
- * The "Add User" button uses data-bs-toggle so it auto-shows; the table
- * Edit buttons call openUserModalFromGrid which both fills AND shows.
- */
 function openUserModal(id = null) {
   editingUser = id;
   document.getElementById('user-form').reset();
@@ -91,7 +81,6 @@ function openUserModal(id = null) {
   }
 }
 
-/** Fill the modal AND show it — used by the table's Edit buttons. */
 function openUserModalFromGrid(id) {
   openUserModal(id);
   bootstrap.Modal.getOrCreateInstance(document.getElementById('userModal')).show();

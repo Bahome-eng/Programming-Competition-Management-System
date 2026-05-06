@@ -170,6 +170,6 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
 }
 
-#• DEFAULT_RENDERER_CLASSES / DEFAULT_PARSER_CLASSES if you want to restrict to JSON only (useful for production APIs).
-#• Throttling (DEFAULT_THROTTLE_CLASSES) and rate-limits for public endpoints.
-#• Authentication settings for token/JWT providers (if you add them).
+# DEFAULT_RENDERER_CLASSES / DEFAULT_PARSER_CLASSES if you want to restrict to JSON only (useful for production APIs).
+# Throttling (DEFAULT_THROTTLE_CLASSES) and rate-limits for public endpoints.
+# Authentication settings for token/JWT providers (if you add them).

@@ -1,10 +1,4 @@
-/**
- * problems.js – Full CRUD for the Problems page.
- *
- * Roles:
- *  admin / manager / contributor → can add & edit problems
- *  admin / manager               → can delete problems
- */
+// problems.js - full CRUD for the problems page.
 
 let allProblems  = [];    // master list from API
 let editingId    = null;  // problem ID being edited (null = create)
@@ -26,13 +20,8 @@ const DIFFICULTY_BADGE = {
 
 const LANG_ICON = { Java: '☕', 'C++': '⚡', Python: '🐍' };
 
-// ── TEST CASES UI ─────────────────────────────────────────────
-/**
- * Render one editable test case row inside #test-cases-list.
- * Each row is an <input> pair (input / expected) plus a remove button.
- * No IDs are tracked here — on save we collect rows in DOM order and POST
- * the whole list; the backend replaces the full set.
- */
+// Test cases
+
 function addTestCaseRow(input = '', expected = '') {
   const list = document.getElementById('test-cases-list');
   if (!list) return;
@@ -72,7 +61,7 @@ function collectTestCases() {
   })).filter(tc => tc.input.trim() !== '' || tc.expected.trim() !== '');
 }
 
-// ── INIT ──────────────────────────────────────────────────────
+// Init
 async function initProblems() {
   if (!canWrite('problems')) {
     const btn = document.getElementById('btn-add-problem');
@@ -80,21 +69,86 @@ async function initProblems() {
   }
   await loadProblems();
   document.getElementById('search-input').addEventListener('input', renderTable);
-  document.getElementById('filter-category').addEventListener('input', renderTable);
+  document.getElementById('filter-category').addEventListener('change', renderTable);
   document.getElementById('filter-language').addEventListener('change', renderTable);
   document.getElementById('filter-added-by').addEventListener('change', renderTable);
   document.querySelectorAll('input[name="filter-diff"]').forEach(r =>
     r.addEventListener('change', renderTable)
   );
+  prefetchAll();
 }
 
 async function loadProblems() {
   try {
     allProblems = await Problems.list();
     populateAddedByFilter();
+    populateCategoryFilter();
     renderTable();
   } catch (err) {
     showAlert('problems-alert', 'danger', 'Failed to load problems: ' + err.message);
+  }
+}
+
+function populateCategoryFilter() {
+  const categories = [...new Set(allProblems.map(p => p.category).filter(Boolean))].sort();
+  const optionsHtml = categories.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+
+  // Filter dropdown on the problems page
+  const filterSel = document.getElementById('filter-category');
+  if (filterSel) {
+    const current = filterSel.value;
+    filterSel.innerHTML = '<option value="">All Categories</option>' + optionsHtml;
+    if (categories.includes(current)) filterSel.value = current;
+  }
+
+  // Modal select — rebuild options while preserving the "Add new" sentinel
+  const modalSel = document.getElementById('prob-category-select');
+  if (modalSel) {
+    const current = modalSel.value;
+    modalSel.innerHTML =
+      '<option value="">— No Category —</option>' +
+      optionsHtml +
+      '<option value="__new__">＋ Add new category…</option>';
+    if (current && current !== '__new__' && categories.includes(current)) {
+      modalSel.value = current;
+    }
+  }
+}
+
+function onCategorySelectChange(val) {
+  const newInput = document.getElementById('prob-category-new');
+  if (val === '__new__') {
+    newInput.classList.remove('d-none');
+    newInput.focus();
+  } else {
+    newInput.classList.add('d-none');
+    newInput.value = '';
+  }
+}
+
+function getCategoryValue() {
+  const sel = document.getElementById('prob-category-select');
+  if (!sel) return '';
+  if (sel.value === '__new__') {
+    return (document.getElementById('prob-category-new').value || '').trim();
+  }
+  return sel.value;
+}
+
+function setCategoryValue(cat) {
+  const sel = document.getElementById('prob-category-select');
+  const newInput = document.getElementById('prob-category-new');
+  if (!sel) return;
+  // Try to select an existing option
+  const exists = [...sel.options].some(o => o.value === cat && o.value !== '' && o.value !== '__new__');
+  if (cat && !exists) {
+    sel.value = '__new__';
+    newInput.value = cat;
+    newInput.classList.remove('d-none');
+  } else {
+    sel.value = cat;
+    newInput.value = '';
+    newInput.classList.add('d-none');
   }
 }
 
@@ -117,10 +171,10 @@ function clearFilters() {
   renderTable();
 }
 
-// ── RENDER TABLE ──────────────────────────────────────────────
+// Render table
 function renderTable() {
   const q          = document.getElementById('search-input').value.toLowerCase();
-  const category   = document.getElementById('filter-category').value.toLowerCase();
+  const category   = document.getElementById('filter-category').value;
   const language   = document.getElementById('filter-language').value;
   const addedBy    = document.getElementById('filter-added-by').value;
   const difficulty = document.querySelector('input[name="filter-diff"]:checked')?.value || '';
@@ -129,7 +183,7 @@ function renderTable() {
 
   const filtered = allProblems.filter(p => {
     const matchQ = !q || p.title.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
-    const matchC = !category || (p.category || '').toLowerCase().includes(category);
+    const matchC = !category || p.category === category;
     const matchD = !difficulty || p.difficulty === difficulty;
     const matchL = !language || p.solution_language === language;
     const matchA = !addedBy || p.added_by === addedBy;
@@ -173,18 +227,15 @@ function renderTable() {
   }).join('');
 }
 
-// ── OPEN ADD / EDIT MODAL ─────────────────────────────────────
-/**
- * Populate the problem modal form. Showing the modal is the caller's job.
- * (The "Add Problem" button uses data-bs-toggle; the table Edit buttons
- * call openProblemModalFromGrid below which both fills AND shows.)
- */
+// Open add / edit modal
+
 async function openProblemModal(id = null) {
   editingId = id;
   const label = document.getElementById('problemModalLabel');
 
   document.getElementById('problem-form').reset();
   document.getElementById('existing-file-link').classList.add('d-none');
+  document.getElementById('prob-category-new').classList.add('d-none');
   clearTestCaseRows();
 
   if (id) {
@@ -193,7 +244,7 @@ async function openProblemModal(id = null) {
       const p = await Problems.get(id);
       document.getElementById('problem-id').value        = p.id;
       document.getElementById('prob-title').value        = p.title || '';
-      document.getElementById('prob-category').value     = p.category || '';
+      setCategoryValue(p.category || '');
       document.getElementById('prob-difficulty').value   = p.difficulty || '';
       document.getElementById('prob-description').value  = p.description || '';
       document.getElementById('prob-input').value       = p.input || '';
@@ -220,16 +271,15 @@ async function openProblemModal(id = null) {
   }
 }
 
-/** Open + show the modal for the Edit button in the grid. */
 async function openProblemModalFromGrid(id) {
   await openProblemModal(id);
   bootstrap.Modal.getOrCreateInstance(document.getElementById('problemModal')).show();
 }
 
-// ── SAVE (create or update) ───────────────────────────────────
+// Save (create or update)
 async function saveProblem() {
   const title    = document.getElementById('prob-title').value.trim();
-  const category = document.getElementById('prob-category').value;
+  const category = getCategoryValue();
   const desc     = document.getElementById('prob-description').value.trim();
   const input    = document.getElementById('prob-input').value.trim();
   const output   = document.getElementById('prob-output').value.trim();
@@ -284,7 +334,7 @@ async function saveProblem() {
   }
 }
 
-// ── VIEW PROBLEM ──────────────────────────────────────────────
+// View problem
 async function viewProblem(id) {
   try {
     viewingProb = await Problems.get(id);
@@ -357,12 +407,6 @@ async function viewProblem(id) {
   }
 }
 
-/**
- * Switch from the View modal into the Edit modal for the same problem.
- * Same bug-fix pattern as competitions.js: wait for the first modal's
- * `hidden.bs.modal` event before opening the next, and use
- * getOrCreateInstance instead of `new bootstrap.Modal(...)`.
- */
 function editFromView() {
   if (!viewingProb) return;
   const viewEl = document.getElementById('viewProblemModal');
@@ -377,7 +421,7 @@ function editFromView() {
   viewModal.hide();
 }
 
-// ── DELETE ────────────────────────────────────────────────────
+// Delete
 function stageProblemDelete(id, title) {
   deletingId = id;
   document.getElementById('delete-problem-name').textContent = title;
@@ -402,7 +446,7 @@ async function confirmDelete() {
   }
 }
 
-// ── HELPERS ───────────────────────────────────────────────────
+// Helpers
 function showAlert(id, type, message) {
   const el = document.getElementById(id);
   if (!el) return;

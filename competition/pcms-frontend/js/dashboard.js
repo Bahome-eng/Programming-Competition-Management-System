@@ -1,13 +1,9 @@
-/**
- * dashboard.js – loads stat cards and recent tables.
- * NOTE: "Latest Competition" and "Users" stat cards have been removed
- * per UI redesign; Users count is shown on the Users tab instead.
- */
+// dashboard.js - loads stat cards and recent tables.
 
-const CATEGORY_BADGE = {
-  Practice: 'badge-practice',
-  Novice:   'badge-novice',
-  Advanced: 'badge-advanced',
+const DIFFICULTY_BADGE = {
+  practice: 'bg-success',
+  novice:   'bg-warning text-dark',
+  expert:   'bg-danger',
 };
 
 async function loadDashboard() {
@@ -19,7 +15,7 @@ async function loadDashboard() {
     if (p) p.textContent = stats.problems     ?? '—';
     if (c) c.textContent = stats.competitions ?? '—';
   } catch {
-    // silently fail – stats are non-critical
+    // silently fail 
   }
 
   // Recent problems (last 5)
@@ -33,8 +29,8 @@ async function loadDashboard() {
       tbody.innerHTML = recent.map(p => `
         <tr>
           <td><strong>${escHtml(p.title)}</strong></td>
-          <td><span class="badge ${CATEGORY_BADGE[p.category] || 'bg-secondary'}">${escHtml(p.category)}</span></td>
-          <td>${escHtml(p.difficulty || '—')}</td>
+          <td>${escHtml(p.category || '—')}</td>
+          <td>${p.difficulty ? `<span class="badge ${DIFFICULTY_BADGE[p.difficulty] || 'bg-secondary'}">${escHtml(p.difficulty)}</span>` : '<span class="text-muted">—</span>'}</td>
           <td>${escHtml(p.added_by || '—')}</td>
         </tr>
       `).join('');

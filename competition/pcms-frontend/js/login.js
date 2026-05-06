@@ -1,8 +1,4 @@
-/**
-
-* login.js – handles the login form submission.
-* No auth guard here (this IS the login page).
-  */
+// login.js - handles the login form submission.
 
 if (sessionStorage.getItem('pcms_session')) {
   window.location.href = 'index.html';
