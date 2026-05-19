@@ -1,5 +1,3 @@
-// theme.js - light/dark mode toggle. Loaded early to avoid flash of wrong theme.
-
 (function applyInitialTheme() {
   const saved = localStorage.getItem('pcms_theme');
   let theme;

@@ -1,5 +1,3 @@
-// users.js - user management page (admin only).
-
 let allUsers     = [];
 let editingUser  = null;
 let deletingUser = null;

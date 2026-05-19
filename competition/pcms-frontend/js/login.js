@@ -1,5 +1,3 @@
-// login.js - handles the login form submission.
-
 if (sessionStorage.getItem('pcms_session')) {
   window.location.href = 'index.html';
   }

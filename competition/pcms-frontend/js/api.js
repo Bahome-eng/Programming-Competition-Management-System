@@ -1,5 +1,3 @@
-// api.js - centralised API wrapper. Change API_BASE to point at a different backend.
-
 const API_BASE = 'http://127.0.0.1:8000/api';
 
 // Cacheing introduced

@@ -53,7 +53,6 @@ class ProblemSerializer(serializers.ModelSerializer):
         return obj.added_by.username if obj.added_by else None
 
     def get_division(self, obj):
-        # Each category is now its own division.
         if obj.category in ('Novice', 'Advanced', 'Practice'):
             return obj.category
         return obj.category or None

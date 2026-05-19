@@ -1,5 +1,3 @@
-// auth.js - session, route protection, and profile modal.
-
 const SESSION_KEY = 'pcms_session';
 
 function getSession() {

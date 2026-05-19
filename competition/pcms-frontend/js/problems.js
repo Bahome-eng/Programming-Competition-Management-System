@@ -1,5 +1,3 @@
-// problems.js - full CRUD for the problems page.
-
 let allProblems      = [];
 let editingId        = null;
 let deletingId       = null;
@@ -23,8 +21,7 @@ const DIFFICULTY_BADGE = {
 
 const LANG_ICON = { Java: '☕', 'C++': '⚡', Python: '🐍' };
 
-// ── Test cases ──────────────────────────────────────────────────
-
+//Test cases
 function addTestCaseRow(input = '', expected = '') {
   const list = document.getElementById('test-cases-list');
   if (!list) return;
@@ -63,7 +60,7 @@ function collectTestCases() {
   })).filter(tc => tc.input.trim() !== '' || tc.expected.trim() !== '');
 }
 
-// ── Tab management ───────────────────────────────────────────────
+//Tab management
 
 function switchTab(tab) {
   currentTab = tab;
@@ -253,7 +250,7 @@ function renderTable() {
     });
   }
 
-  // Dynamic thead
+  // Dynamic thead, could be optimized by keeping separate templates but this is simpler to maintain
   if (thead) {
     const cbCol = `<th style="width:36px;"><input type="checkbox" id="select-all-cb" onclick="toggleSelectAll(this.checked)"/></th>`;
     if (currentTab === 'active') {
@@ -517,7 +514,7 @@ async function restoreProblem(id, title) {
 
 function daysUntilPurge(deletedAt) {
   if (!deletedAt) return null;
-  const purge = new Date(new Date(deletedAt).getTime() + 30 * 24 * 3600 * 1000);
+  const purge = new Date(new Date(deletedAt).getTime() + 30 * 24 * 3600 * 1000); // 30 days after deletion
   return Math.max(0, Math.ceil((purge - Date.now()) / 86400000));
 }
 
@@ -748,7 +745,7 @@ async function confirmDelete() {
   }
 }
 
-// rename
+// rename category
 
 function openRenameCategoryModal() {
   const categories = [...new Set(allProblems.map(p => p.category).filter(Boolean))].sort();
