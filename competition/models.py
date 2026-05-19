@@ -23,6 +23,14 @@ class Problem(models.Model):
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="problems"
     )
 
+    PROB_STATUS_CHOICES = [
+        ('active',  'Active'),
+        ('retired', 'Retired'),
+        ('deleted', 'Deleted'),
+    ]
+    status     = models.CharField(max_length=10, choices=PROB_STATUS_CHOICES, default='active', db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
     def __str__(self):
         return self.title
 

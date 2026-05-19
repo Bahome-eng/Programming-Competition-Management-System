@@ -83,11 +83,12 @@ const Auth = {
 
 // Problems
 const Problems = {
-  async list() {
-    const hit = cache.get('problems_list');
+  async list(probStatus = 'active') {
+    const cacheKey = `problems_list_${probStatus}`;
+    const hit = cache.get(cacheKey);
     if (hit) return hit;
-    const data = await apiFetch('GET', '/problems/');
-    cache.set('problems_list', data);
+    const data = await apiFetch('GET', `/problems/?status=${probStatus}`);
+    cache.set(cacheKey, data);
     return data;
   },
   async get(id) {
@@ -112,6 +113,29 @@ const Problems = {
     const data = await apiFetch('DELETE', `/problems/${id}/`);
     cache.invalidate('problems');
     cache.invalidate('stats');
+    return data;
+  },
+  async retire(id) {
+    const data = await apiFetch('POST', `/problems/${id}/retire/`);
+    cache.invalidate('problems');
+    cache.invalidate('stats');
+    return data;
+  },
+  async restore(id) {
+    const data = await apiFetch('POST', `/problems/${id}/restore/`);
+    cache.invalidate('problems');
+    cache.invalidate('stats');
+    return data;
+  },
+  async bulkAction(ids, action) {
+    const data = await apiFetch('POST', '/problems/bulk_action/', { ids, action });
+    cache.invalidate('problems');
+    cache.invalidate('stats');
+    return data;
+  },
+  async renameCategory(oldName, newName) {
+    const data = await apiFetch('POST', '/problems/rename_category/', { old_name: oldName, new_name: newName });
+    cache.invalidate('problems');
     return data;
   },
 };
@@ -151,19 +175,29 @@ const Competitions = {
   },
 };
 
-// Users (admin only) - not cached; user list is admin-only and changes infrequently
+// Users (admin only) - cached with same TTL; invalidated on any write
 const Users = {
   async list() {
-    return apiFetch('GET', '/users/');
+    const hit = cache.get('users_list');
+    if (hit) return hit;
+    const data = await apiFetch('GET', '/users/');
+    cache.set('users_list', data);
+    return data;
   },
   async create(data) {
-    return apiFetch('POST', '/users/', data);
+    const result = await apiFetch('POST', '/users/', data);
+    cache.invalidate('users');
+    return result;
   },
   async update(id, data) {
-    return apiFetch('PUT', `/users/${id}/`, data);
+    const result = await apiFetch('PUT', `/users/${id}/`, data);
+    cache.invalidate('users');
+    return result;
   },
   async remove(id) {
-    return apiFetch('DELETE', `/users/${id}/`);
+    const result = await apiFetch('DELETE', `/users/${id}/`);
+    cache.invalidate('users');
+    return result;
   },
 };
 
@@ -184,17 +218,17 @@ const Stats = {
   },
 };
 
-// Prefetch all cacheable endpoints 
+// Prefetch all cacheable endpoints
 function prefetchAll() {
-  Promise.allSettled([Problems.list(), Competitions.list(), Stats.get()]);
+  Promise.allSettled([Problems.list('active'), Competitions.list(), Stats.get()]);
 }
 
 // Hover-based prefetch
 function _setupHoverPrefetch() {
   const targets = {
-    'index.html':        () => Promise.allSettled([Stats.get(), Problems.list(), Competitions.list()]),
-    'problems.html':     () => Problems.list(),
-    'competitions.html': () => Promise.allSettled([Competitions.list(), Problems.list()]),
+    'index.html':        () => Promise.allSettled([Stats.get(), Problems.list('active'), Competitions.list()]),
+    'problems.html':     () => Problems.list('active'),
+    'competitions.html': () => Promise.allSettled([Competitions.list(), Problems.list('active')]),
   };
   document.querySelectorAll('#sidebar a[href]').forEach(link => {
     const fn = targets[link.getAttribute('href')];

@@ -10,10 +10,16 @@ async function loadDashboard() {
   // Stats (only Problems and Competitions now)
   try {
     const stats = await Stats.get();
-    const p = document.getElementById('stat-problems');
-    const c = document.getElementById('stat-competitions');
-    if (p) p.textContent = stats.problems     ?? '—';
-    if (c) c.textContent = stats.competitions ?? '—';
+    const p  = document.getElementById('stat-problems');
+    const c  = document.getElementById('stat-competitions');
+    const pp = document.getElementById('stat-practice');
+    const np = document.getElementById('stat-novice');
+    const ep = document.getElementById('stat-expert');
+    if (p)  p.textContent  = stats.problems          ?? '—';
+    if (c)  c.textContent  = stats.competitions      ?? '—';
+    if (pp) pp.textContent = stats.practice_problems ?? '0';
+    if (np) np.textContent = stats.novice_problems   ?? '0';
+    if (ep) ep.textContent = stats.expert_problems   ?? '0';
   } catch {
     // silently fail 
   }

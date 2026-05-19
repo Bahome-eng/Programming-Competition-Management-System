@@ -1,7 +1,9 @@
 import os
+import math
 import json
 from rest_framework import serializers
 from django.contrib.auth.models import User
+from django.utils import timezone
 from .models import Problem, Competition, TestCase
 
 DIFFICULTY_CHOICES = ['practice', 'novice', 'expert']
@@ -31,6 +33,11 @@ class ProblemSerializer(serializers.ModelSerializer):
     solution_file_url  = serializers.SerializerMethodField()
     solution_file_name = serializers.SerializerMethodField()
 
+    # Lifecycle fields
+    status          = serializers.CharField(read_only=True)
+    deleted_at      = serializers.DateTimeField(read_only=True)
+    days_until_purge = serializers.SerializerMethodField()
+
     class Meta:
         model  = Problem
         fields = [
@@ -39,6 +46,7 @@ class ProblemSerializer(serializers.ModelSerializer):
             'solution_language', 'solution_file',
             'solution_file_url', 'solution_file_name',
             'added_by', 'division', 'test_cases',
+            'status', 'deleted_at', 'days_until_purge',
         ]
 
     def get_added_by(self, obj):
@@ -62,6 +70,13 @@ class ProblemSerializer(serializers.ModelSerializer):
         if not obj.solution_file:
             return None
         return os.path.basename(obj.solution_file.name)
+
+    def get_days_until_purge(self, obj):
+        if obj.status != 'deleted' or not obj.deleted_at:
+            return None
+        elapsed = (timezone.now() - obj.deleted_at).total_seconds()
+        remaining = 30 * 24 * 3600 - elapsed
+        return max(0, math.ceil(remaining / 86400))
 
     def validate_difficulty(self, value):
         if value and value not in DIFFICULTY_CHOICES:

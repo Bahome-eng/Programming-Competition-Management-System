@@ -37,6 +37,8 @@ function renderAuthUI(session) {
     headerRole.className   = 'badge ' + roleBadgeClass(session.role);
   }
   if (navUsers && session.role !== 'admin') navUsers.style.display = 'none';
+  const navCompetitions = document.getElementById('nav-competitions');
+  if (navCompetitions && session.role === 'contributor') navCompetitions.style.display = 'none';
 }
 
 // Profile modal

@@ -21,7 +21,7 @@
     <ul class="nav nav-pills flex-column mb-auto">
       <li><a href="index.html" class="nav-link"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
       <li class="mt-1"><a href="problems.html" class="nav-link"><i class="bi bi-file-earmark-code me-2"></i>Problems</a></li>
-      <li class="mt-1"><a href="competitions.html" class="nav-link active"><i class="bi bi-trophy me-2"></i>Competitions</a></li>
+      <li class="mt-1" id="nav-competitions"><a href="competitions.html" class="nav-link active"><i class="bi bi-trophy me-2"></i>Competitions</a></li>
       <li class="mt-1" id="nav-users"><a href="users.html" class="nav-link"><i class="bi bi-people me-2"></i>Users</a></li>
     </ul>
     <hr/>
@@ -46,23 +46,32 @@
     </header>
 
     <main>
-      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <p class="text-muted mb-0">Manage yearly programming competitions. Each competition has Practice, Novice, and Advanced problem sets.</p>
-        <button class="btn btn-success" id="btn-add-competition" data-bs-toggle="modal" data-bs-target="#compModal" onclick="openCompModal()">
-          <i class="bi bi-plus-lg me-1"></i> New Competition
-        </button>
+      <div id="access-denied" class="d-none">
+        <div class="alert alert-danger d-flex align-items-center gap-2">
+          <i class="bi bi-shield-x fs-4"></i>
+          <div><strong>Access Denied.</strong> Only Administrators and Competition Managers can access this page.</div>
+        </div>
       </div>
 
-      <div id="competitions-alert" class="alert d-none mb-3"></div>
+      <div id="competitions-section">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+          <p class="text-muted mb-0">Manage yearly programming competitions. Each competition has Practice, Novice, and Advanced problem sets.</p>
+          <button class="btn btn-success" id="btn-add-competition" data-bs-toggle="modal" data-bs-target="#compModal" onclick="openCompModal()">
+            <i class="bi bi-plus-lg me-1"></i> New Competition
+          </button>
+        </div>
 
-      <div class="row g-4" id="competitions-grid">
-        <div class="col-12 text-center text-muted py-5">Loading…</div>
+        <div id="competitions-alert" class="alert d-none mb-3"></div>
+
+        <div class="row g-4" id="competitions-grid">
+          <div class="col-12 text-center text-muted py-5">Loading…</div>
+        </div>
       </div>
     </main>
   </div>
 </div>
 
-<!-- ── CREATE / EDIT COMPETITION MODAL (year + status only) ───── -->
+<!-- CREATE / EDIT COMPETITION MODAL (year + status only)-->
 <div class="modal fade" id="compModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -103,7 +112,7 @@
   </div>
 </div>
 
-<!-- ── PROBLEM PICKER MODAL ───────────────────────────────────── -->
+<!--  PROBLEM PICKER MODAL -->
 <div class="modal fade" id="problemPickerModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
@@ -195,7 +204,7 @@
   </div>
 </div>
 
-<!-- ── VIEW COMPETITION MODAL ─────────────────────────────────── -->
+<!-- VIEW COMPETITION MODAL-->
 <div class="modal fade" id="viewCompModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
@@ -240,7 +249,7 @@
   </div>
 </div>
 
-<!-- ── PROFILE MODAL ──────────────────────────────────────────── -->
+<!-- PROFILE MODAL-->
 <div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
     <div class="modal-content">

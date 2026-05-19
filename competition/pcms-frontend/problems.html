@@ -21,7 +21,7 @@
     <ul class="nav nav-pills flex-column mb-auto">
       <li><a href="index.html" class="nav-link"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
       <li class="mt-1"><a href="problems.html" class="nav-link active"><i class="bi bi-file-earmark-code me-2"></i>Problems</a></li>
-      <li class="mt-1"><a href="competitions.html" class="nav-link"><i class="bi bi-trophy me-2"></i>Competitions</a></li>
+      <li class="mt-1" id="nav-competitions"><a href="competitions.html" class="nav-link"><i class="bi bi-trophy me-2"></i>Competitions</a></li>
       <li class="mt-1" id="nav-users"><a href="users.html" class="nav-link"><i class="bi bi-people me-2"></i>Users</a></li>
     </ul>
     <hr/>
@@ -47,9 +47,26 @@
 
     <main>
       <div class="mb-4">
-        <!-- Search + Add -->
+        <!-- Tabs + Search + Add -->
         <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-          <div class="input-group" style="max-width:280px;">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Problem tabs">
+            <li class="list-unstyled m-0">
+              <button id="tab-active" class="btn btn-outline-primary active" onclick="switchTab('active')">
+                <i class="bi bi-file-earmark-code me-1"></i>Active
+              </button>
+            </li>
+            <li class="list-unstyled m-0">
+              <button id="tab-retired" class="btn btn-outline-secondary" onclick="switchTab('retired')">
+                <i class="bi bi-archive me-1"></i>Retired
+              </button>
+            </li>
+            <li class="list-unstyled m-0">
+              <button id="tab-deleted" class="btn btn-outline-danger" onclick="switchTab('deleted')">
+                <i class="bi bi-trash me-1"></i>Trash
+              </button>
+            </li>
+          </div>
+          <div class="input-group" style="max-width:260px;">
             <span class="input-group-text"><i class="bi bi-search"></i></span>
             <input type="text" id="search-input" class="form-control" placeholder="Search problems…"/>
           </div>
@@ -57,9 +74,8 @@
             <i class="bi bi-plus-lg me-1"></i> Add Problem
           </button>
         </div>
-        <!-- Filters -->
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-          <!-- Difficulty (primary) -->
+        <!-- Filters (hidden on Retired/Trash tabs) -->
+        <div id="filters-row" class="d-flex flex-wrap gap-2 align-items-center">
           <div class="btn-group btn-group-sm" role="group" aria-label="Filter by difficulty">
             <input type="radio" class="btn-check" name="filter-diff" id="diff-all" value="" checked/>
             <label class="btn btn-outline-secondary" for="diff-all">All</label>
@@ -70,24 +86,39 @@
             <input type="radio" class="btn-check" name="filter-diff" id="diff-expert" value="expert"/>
             <label class="btn btn-outline-danger" for="diff-expert">Expert</label>
           </div>
-          <!-- Language -->
           <select id="filter-language" class="form-select form-select-sm" style="max-width:150px;">
             <option value="">All Languages</option>
             <option value="Java">☕ Java</option>
             <option value="C++">⚡ C++</option>
             <option value="Python">🐍 Python</option>
           </select>
-          <!-- Added By -->
           <select id="filter-added-by" class="form-select form-select-sm" style="max-width:170px;">
             <option value="">All Contributors</option>
           </select>
-          <!-- Category -->
-          <select id="filter-category" class="form-select form-select-sm" style="max-width:160px;">
+          <select id="filter-category" class="form-select form-select-sm" style="max-width:185px;">
             <option value="">All Categories</option>
           </select>
-          <!-- Clear -->
           <button class="btn btn-sm btn-outline-secondary" onclick="clearFilters()">
             <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+        <!-- bulk -->
+        <div id="bulk-bar" class="d-none d-flex flex-wrap gap-2 align-items-center mt-2 p-2 rounded border">
+          <span id="bulk-count" class="fw-semibold text-muted small me-1"></span>
+          <button id="bulk-retire-btn" class="btn btn-sm btn-outline-secondary" onclick="bulkRetire()">
+            <i class="bi bi-archive me-1"></i>Retire
+          </button>
+          <button id="bulk-trash-btn" class="btn btn-sm btn-outline-danger" onclick="bulkTrash()">
+            <i class="bi bi-trash me-1"></i>Move to Trash
+          </button>
+          <button id="bulk-restore-btn" class="btn btn-sm btn-outline-success d-none" onclick="bulkRestore()">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Restore
+          </button>
+          <button id="bulk-perm-btn" class="btn btn-sm btn-danger d-none" onclick="bulkPermanentDelete()">
+            <i class="bi bi-x-circle me-1"></i>Delete Forever
+          </button>
+          <button class="btn btn-sm btn-outline-secondary ms-auto" onclick="clearSelection()">
+            <i class="bi bi-x me-1"></i>Clear selection
           </button>
         </div>
       </div>
@@ -98,8 +129,9 @@
         <div class="card-body p-0">
           <div class="table-responsive">
             <table class="table table-hover mb-0">
-              <thead>
+              <thead id="problems-thead">
                 <tr>
+                  <th style="width:36px;"></th>
                   <th>#</th>
                   <th>Title</th>
                   <th>Category</th>
@@ -110,7 +142,7 @@
                 </tr>
               </thead>
               <tbody id="problems-body">
-                <tr><td colspan="7" class="text-center text-muted py-5">Loading…</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-5">Loading…</td></tr>
               </tbody>
             </table>
           </div>
@@ -120,7 +152,7 @@
   </div>
 </div>
 
-<!-- ── ADD / EDIT PROBLEM MODAL ──────────────────────────────── -->
+<!-- ADD / EDIT -->
 <div class="modal fade" id="problemModal" tabindex="-1" aria-labelledby="problemModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
@@ -213,7 +245,7 @@
   </div>
 </div>
 
-<!-- ── VIEW PROBLEM MODAL ─────────────────────────────────────── -->
+<!--VIEW PROBLEM MODAL-->
 <div class="modal fade" id="viewProblemModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
@@ -232,29 +264,62 @@
   </div>
 </div>
 
-<!-- ── DELETE CONFIRM MODAL ───────────────────────────────────── -->
+<!-- DELETE CONFIRM -->
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-danger text-white">
-        <h5 class="modal-title">Confirm Delete</h5>
-        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      <div class="modal-header bg-warning text-dark" id="delete-modal-header">
+        <h5 class="modal-title" id="delete-modal-title">Move to Trash</h5>
+        <button class="btn-close" id="delete-modal-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        Are you sure you want to delete <strong id="delete-problem-name"></strong>? This action cannot be undone.
+      <div class="modal-body" id="delete-problem-desc">
+        Are you sure?
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-danger" id="confirm-delete-btn" onclick="confirmDelete()">
+        <button class="btn btn-warning" id="confirm-delete-btn" onclick="confirmDelete()">
           <span id="delete-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
-          Delete
+          <span id="confirm-delete-label">Move to Trash</span>
         </button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ── PROFILE MODAL ──────────────────────────────────────────── -->
+<!-- RENAME CATEGORY -->
+<div class="modal fade" id="renameCategoryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Edit Category Name</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="rename-category-alert" class="alert d-none py-2 mb-3"></div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Category to rename <span class="text-danger">*</span></label>
+          <select id="rename-category-select" class="form-select">
+            <option value="">— Select Category —</option>
+          </select>
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-semibold">New category name <span class="text-danger">*</span></label>
+          <input type="text" id="rename-category-new" class="form-control" placeholder="Enter new name…"/>
+          <div class="form-text">This will update all problems that currently use the selected category.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-warning" onclick="confirmRenameCategory()">
+          <span id="rename-category-spinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+          Rename
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--PROFILE MODAL -->
 <div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
     <div class="modal-content">
@@ -263,7 +328,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body p-4">
-        <!-- Step 1: verify identity -->
+        <!--verify identity -->
         <div id="profile-verify-step">
           <div class="text-center mb-4">
             <div class="profile-icon-wrap mb-3"><i class="bi bi-shield-lock-fill"></i></div>
@@ -286,7 +351,7 @@
             Verify
           </button>
         </div>
-        <!-- Step 2: credentials -->
+        <!-- credentials -->
         <div id="profile-edit-step" class="d-none">
           <div id="profile-alert" class="alert d-none py-2 mb-3"></div>
           <div class="mb-3">

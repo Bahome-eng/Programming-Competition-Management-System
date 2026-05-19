@@ -19,7 +19,12 @@ function getActiveTabSet() {
 
 async function initCompetitions() {
   const session = getSession();
-  const canManage = session && ['admin', 'manager'].includes(session.role);
+  if (!session || session.role === 'contributor') {
+    document.getElementById('access-denied').classList.remove('d-none');
+    document.getElementById('competitions-section').style.display = 'none';
+    return;
+  }
+  const canManage = ['admin', 'manager'].includes(session.role);
   if (!canManage) {
     const btn = document.getElementById('btn-add-competition');
     if (btn) btn.style.display = 'none';
@@ -49,7 +54,7 @@ async function loadCompetitions() {
 
 async function loadAllProblems() {
   try {
-    allProblems = await Problems.list();
+    allProblems = await Problems.list('active');
   } catch (err) {
     allProblems = [];
     showAlert('competitions-alert', 'danger', 'Could not load problems list: ' + err.message);
